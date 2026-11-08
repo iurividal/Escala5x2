@@ -1,6 +1,6 @@
-# Escala 5x2 — Tabela Periódica das Escalas
+# EscaLab — Laboratório de Escalas & Turnos
 
-Sistema portátil de gestão, automação e monitoramento visual de escalas de trabalho no regime **5x2** (44 horas semanais, 7h20 por dia), com conformidade estrita às regras da Consolidação das Leis do Trabalho (**CLT**), teto de folgas simultâneas por setor, alocação de freelancers para cobertura e interface visual inspirada na **Tabela Periódica dos Elementos Químicos**.
+Sistema portátil de gestão, automação e monitoramento visual de escalas de trabalho e turnos comerciais, com conformidade estrita às regras da Consolidação das Leis do Trabalho (**CLT**), teto de folgas simultâneas por setor, alocação de freelancers para cobertura e interface visual inspirada na **Tabela Periódica dos Elementos Químicos**.
 
 ---
 
@@ -11,6 +11,9 @@ Sistema portátil de gestão, automação e monitoramento visual de escalas de t
   - `[Fo]` — **Folga Comum** (Azul `#3b82f6`)
   - `[Dm]` — **Folga de Domingo** (Roxo `#a855f7` — conformidade CLT obrigatória)
   - `[Fe]` — **Feriado** (Âmbar/Laranja `#f59e0b`)
+  - `[Af]` — **Afastamento / Atestado** (Vermelho `#ef4444` com upload e visualizador de comprovantes em anexo)
+- **Agrupamento Semanal**: Divisórias e cabeçalhos claros de semana de Domingo a Sábado (Semana 1, Semana 2...).
+- **Folgas Fixas & Dias de Pico**: Configuração de folga semanal fixa por funcionário e dias de alto movimento por setor (ex: Quarta, Sexta, Sábado) para blindar o atendimento.
 - **Conformidade CLT Automática**:
   - Garantia de no mínimo 1 folga aos domingos dentro do mês para cada colaborador.
   - Monitoramento de descanso semanal remunerado (DSR).

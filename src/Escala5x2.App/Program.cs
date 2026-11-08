@@ -39,7 +39,7 @@ DatabaseInitializer.Initialize(connectionString);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapGet("/health", () => Results.Ok(new { message = "Escala5x2 API running", status = "healthy" }));
+app.MapGet("/health", () => Results.Ok(new { message = "EscaLab API running", status = "healthy" }));
 app.MapApiEndpoints();
 
 app.Lifetime.ApplicationStarted.Register(() =>

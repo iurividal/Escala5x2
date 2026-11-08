@@ -833,7 +833,7 @@
     function updatePrintHeader() {
         const empresaNome = state.empresa?.nome || 'Padaria Central';
         const mesNome = MONTHS[state.mes - 1];
-        el.printTitle.textContent = `Escala Mensal 5x2 - Tabela Periódica`;
+        el.printTitle.textContent = `EscaLab - Escala Mensal de Trabalho`;
         el.printSubtitle.textContent = `Empresa: ${empresaNome} | Competência: ${mesNome}/${state.ano} | Emitido em: ${new Date().toLocaleDateString('pt-BR')}`;
     }
 
