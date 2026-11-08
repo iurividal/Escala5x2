@@ -461,8 +461,8 @@
             state.colaboradores = await apiRequest('/api/colaboradores') || [];
             renderColaboradoresTable();
             const ativos = state.colaboradores.filter(c => c.ativo).length;
-            el.kpiColabsAtivos.textContent = ativos;
-            el.kpiColabsSubtext = `${ativos} de ${state.colaboradores.length} ativos`;
+            if (el.kpiColabsAtivos) el.kpiColabsAtivos.textContent = ativos;
+            if (el.kpiColabsSubtext) el.kpiColabsSubtext.textContent = `${ativos} de ${state.colaboradores.length} ativos`;
         } catch (err) {
             console.error('Falha ao carregar colaboradores:', err);
         }
