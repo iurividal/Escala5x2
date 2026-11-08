@@ -168,6 +168,19 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 }
             }
 
+            // Dias da semana para evitar folga (dias de pico de movimento)
+            var diasEvitarSetor = new HashSet<DayOfWeek>();
+            if (!string.IsNullOrWhiteSpace(setor.DiasEvitarFolga))
+            {
+                foreach (var part in setor.DiasEvitarFolga.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (int.TryParse(part.Trim(), out int dowVal) && Enum.IsDefined(typeof(DayOfWeek), dowVal))
+                    {
+                        diasEvitarSetor.Add((DayOfWeek)dowVal);
+                    }
+                }
+            }
+
             // Passo D: Alocação gulosa das folgas semanais (Proporção 5x2, 2 folgas por semana cheia)
             foreach (var week in weeks)
             {
@@ -226,6 +239,33 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                         .Where(d => !folgasColab[c.Id].Contains(d))
                         .ToList();
 
+                    // Prioridade 1: Atribuir folga fixa semanal cadastrada no colaborador
+                    if (c.DiaFolgaFixo1.HasValue && needed > 0)
+                    {
+                        var dowFixo1 = (DayOfWeek)c.DiaFolgaFixo1.Value;
+                        var dataFixa1 = availableDates.FirstOrDefault(d => d.DayOfWeek == dowFixo1);
+                        if (dataFixa1 != default && folgasColab[c.Id].Add(dataFixa1))
+                        {
+                            folgasPorDia[dataFixa1]++;
+                            availableDates.Remove(dataFixa1);
+                            needed--;
+                        }
+                    }
+
+                    if (c.DiaFolgaFixo2.HasValue && needed > 0)
+                    {
+                        var dowFixo2 = (DayOfWeek)c.DiaFolgaFixo2.Value;
+                        var dataFixa2 = availableDates.FirstOrDefault(d => d.DayOfWeek == dowFixo2);
+                        if (dataFixa2 != default && folgasColab[c.Id].Add(dataFixa2))
+                        {
+                            folgasPorDia[dataFixa2]++;
+                            availableDates.Remove(dataFixa2);
+                            needed--;
+                        }
+                    }
+
+                    if (needed == 0) continue;
+
                     int incomingStreak = GetConsecutiveWorkDaysBefore(week.Dates[0], c.Id, folgasColab[c.Id], request);
                     var weekEndDate = week.Dates[^1];
                     bool hasSundayFolga = folgasColab[c.Id].Contains(weekEndDate) && weekEndDate.DayOfWeek == DayOfWeek.Sunday;
@@ -239,7 +279,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                             incomingStreak,
                             week.Dates[0],
                             weekEndDate,
-                            hasSundayFolga);
+                            hasSundayFolga,
+                            diasEvitarSetor);
 
                         if (bestDay.HasValue)
                         {
@@ -257,7 +298,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                             setor.MaxFolgasSimultaneas,
                             incomingStreak,
                             week.Dates[0],
-                            weekEndDate);
+                            weekEndDate,
+                            diasEvitarSetor);
 
                         if (bestPair.HasValue)
                         {
@@ -558,7 +600,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
         int incomingStreak,
         DateTime weekStartDate,
         DateTime weekEndDate,
-        bool hasSundayFolga)
+        bool hasSundayFolga,
+        HashSet<DayOfWeek>? diasEvitarSetor = null)
     {
         if (!availableDates.Any()) return null;
 
@@ -595,6 +638,12 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 score += currentOnDay * 100;
             }
 
+            // Penalidade alta para dias de pico do setor (evitar folgas)
+            if (diasEvitarSetor != null && diasEvitarSetor.Contains(d.DayOfWeek))
+            {
+                score += 50_000;
+            }
+
             // Preferência por dias centrais para melhor equilíbrio com domingo
             score += d.DayOfWeek switch
             {
@@ -623,7 +672,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
         int maxFolgasSimultaneas,
         int incomingStreak,
         DateTime weekStartDate,
-        DateTime weekEndDate)
+        DateTime weekEndDate,
+        HashSet<DayOfWeek>? diasEvitarSetor = null)
     {
         if (availableDates.Count < 2) return null;
 
@@ -679,6 +729,13 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 else
                 {
                     score += count2 * 100;
+                }
+
+                // Penalidade para dias de pico
+                if (diasEvitarSetor != null)
+                {
+                    if (diasEvitarSetor.Contains(d1.DayOfWeek)) score += 50_000;
+                    if (diasEvitarSetor.Contains(d2.DayOfWeek)) score += 50_000;
                 }
 
                 int spacing = (d2 - d1).Days;

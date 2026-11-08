@@ -209,14 +209,14 @@ public class SetorRepository : ISetorRepository
     public async Task<IEnumerable<Setor>> GetAllAsync()
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, Nome, MaxFolgasSimultaneas FROM Setor ORDER BY Nome;";
+        const string sql = "SELECT Id, Nome, MaxFolgasSimultaneas, DiasEvitarFolga FROM Setor ORDER BY Nome;";
         return await connection.QueryAsync<Setor>(sql);
     }
 
     public async Task<Setor?> GetByIdAsync(int id)
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, Nome, MaxFolgasSimultaneas FROM Setor WHERE Id = @Id;";
+        const string sql = "SELECT Id, Nome, MaxFolgasSimultaneas, DiasEvitarFolga FROM Setor WHERE Id = @Id;";
         return await connection.QueryFirstOrDefaultAsync<Setor>(sql, new { Id = id });
     }
 
@@ -224,8 +224,8 @@ public class SetorRepository : ISetorRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
-            INSERT INTO Setor (Nome, MaxFolgasSimultaneas)
-            VALUES (@Nome, @MaxFolgasSimultaneas);
+            INSERT INTO Setor (Nome, MaxFolgasSimultaneas, DiasEvitarFolga)
+            VALUES (@Nome, @MaxFolgasSimultaneas, @DiasEvitarFolga);
             SELECT last_insert_rowid();
             """;
         var id = await connection.ExecuteScalarAsync<int>(sql, setor);
@@ -238,7 +238,7 @@ public class SetorRepository : ISetorRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             UPDATE Setor
-            SET Nome = @Nome, MaxFolgasSimultaneas = @MaxFolgasSimultaneas
+            SET Nome = @Nome, MaxFolgasSimultaneas = @MaxFolgasSimultaneas, DiasEvitarFolga = @DiasEvitarFolga
             WHERE Id = @Id;
             """;
         var rows = await connection.ExecuteAsync(sql, setor);
@@ -326,6 +326,7 @@ public class ColaboradorRepository : IColaboradorRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             SELECT c.Id, c.SetorId, c.TurnoPadraoId, c.Nome, c.Matricula, c.Telefone, c.Ativo,
+                   c.DiaFolgaFixo1, c.DiaFolgaFixo2,
                    s.Nome AS SetorNome, t.Nome AS TurnoPadraoNome
             FROM Colaborador c
             LEFT JOIN Setor s ON c.SetorId = s.Id
@@ -341,6 +342,7 @@ public class ColaboradorRepository : IColaboradorRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             SELECT c.Id, c.SetorId, c.TurnoPadraoId, c.Nome, c.Matricula, c.Telefone, c.Ativo,
+                   c.DiaFolgaFixo1, c.DiaFolgaFixo2,
                    s.Nome AS SetorNome, t.Nome AS TurnoPadraoNome
             FROM Colaborador c
             LEFT JOIN Setor s ON c.SetorId = s.Id
@@ -356,6 +358,7 @@ public class ColaboradorRepository : IColaboradorRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             SELECT c.Id, c.SetorId, c.TurnoPadraoId, c.Nome, c.Matricula, c.Telefone, c.Ativo,
+                   c.DiaFolgaFixo1, c.DiaFolgaFixo2,
                    s.Nome AS SetorNome, t.Nome AS TurnoPadraoNome
             FROM Colaborador c
             LEFT JOIN Setor s ON c.SetorId = s.Id
@@ -369,8 +372,8 @@ public class ColaboradorRepository : IColaboradorRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
-            INSERT INTO Colaborador (SetorId, TurnoPadraoId, Nome, Matricula, Telefone, Ativo)
-            VALUES (@SetorId, @TurnoPadraoId, @Nome, @Matricula, @Telefone, @Ativo);
+            INSERT INTO Colaborador (SetorId, TurnoPadraoId, Nome, Matricula, Telefone, Ativo, DiaFolgaFixo1, DiaFolgaFixo2)
+            VALUES (@SetorId, @TurnoPadraoId, @Nome, @Matricula, @Telefone, @Ativo, @DiaFolgaFixo1, @DiaFolgaFixo2);
             SELECT last_insert_rowid();
             """;
         var id = await connection.ExecuteScalarAsync<int>(sql, colaborador);
@@ -384,7 +387,8 @@ public class ColaboradorRepository : IColaboradorRepository
         const string sql = """
             UPDATE Colaborador
             SET SetorId = @SetorId, TurnoPadraoId = @TurnoPadraoId, Nome = @Nome, 
-                Matricula = @Matricula, Telefone = @Telefone, Ativo = @Ativo
+                Matricula = @Matricula, Telefone = @Telefone, Ativo = @Ativo,
+                DiaFolgaFixo1 = @DiaFolgaFixo1, DiaFolgaFixo2 = @DiaFolgaFixo2
             WHERE Id = @Id;
             """;
         var rows = await connection.ExecuteAsync(sql, colaborador);

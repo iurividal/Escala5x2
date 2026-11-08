@@ -124,6 +124,17 @@ public static class DatabaseInitializer
         if (!colunasEscalaDia.Contains("DocumentoBase64"))
             connection.Execute("ALTER TABLE EscalaDia ADD COLUMN DocumentoBase64 TEXT;");
 
+        // Migrações incrementais para Setor e Colaborador
+        var colunasSetor = connection.Query<string>("SELECT name FROM pragma_table_info('Setor');").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!colunasSetor.Contains("DiasEvitarFolga"))
+            connection.Execute("ALTER TABLE Setor ADD COLUMN DiasEvitarFolga TEXT;");
+
+        var colunasColab = connection.Query<string>("SELECT name FROM pragma_table_info('Colaborador');").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!colunasColab.Contains("DiaFolgaFixo1"))
+            connection.Execute("ALTER TABLE Colaborador ADD COLUMN DiaFolgaFixo1 INTEGER;");
+        if (!colunasColab.Contains("DiaFolgaFixo2"))
+            connection.Execute("ALTER TABLE Colaborador ADD COLUMN DiaFolgaFixo2 INTEGER;");
+
         var horarioCount = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM HorarioFuncionamento;");
         if (horarioCount == 0)
         {

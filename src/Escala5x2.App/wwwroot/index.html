@@ -206,6 +206,19 @@
                     <label class="form-label" for="setorMaxFolgas">Teto de Folgas Simultâneas *</label>
                     <input type="number" id="setorMaxFolgas" class="input-number" min="1" max="20" value="1" required>
                 </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label">Dias de Maior Movimento (Evitar Folgas Automáticas do Sistema):</label>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 6px;">
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="1"> <span>Seg</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="2"> <span>Ter</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="3"> <span>Qua</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="4"> <span>Qui</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="5"> <span>Sex</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="6"> <span>Sáb</span></label>
+                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="0"> <span>Dom</span></label>
+                    </div>
+                    <small class="text-muted" style="display: block; margin-top: 4px;">Exemplo: selecione Quarta, Sexta e Sábado para que o algoritmo priorize outros dias da semana ao distribuir as folgas.</small>
+                </div>
                 <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
                     <button type="submit" class="btn btn-primary" id="btnSalvarSetor">Salvar Setor</button>
                     <button type="button" class="btn btn-secondary" id="btnCancelarSetor" style="display: none;">Cancelar</button>
@@ -249,6 +262,30 @@
                     <select id="colabTurnoId" class="input-select"></select>
                 </div>
                 <div class="form-group">
+                    <label class="form-label" for="colabDiaFixo1">1ª Folga Fixa Semanal</label>
+                    <select id="colabDiaFixo1" class="input-select">
+                        <option value="">Nenhuma (Rotativa 5x2)</option>
+                        <option value="1">Toda Segunda-feira</option>
+                        <option value="2">Toda Terça-feira</option>
+                        <option value="3">Toda Quarta-feira</option>
+                        <option value="4">Toda Quinta-feira</option>
+                        <option value="5">Toda Sexta-feira</option>
+                        <option value="6">Todo Sábado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="colabDiaFixo2">2ª Folga Fixa Semanal</label>
+                    <select id="colabDiaFixo2" class="input-select">
+                        <option value="">Nenhuma (Rotativa)</option>
+                        <option value="1">Toda Segunda-feira</option>
+                        <option value="2">Toda Terça-feira</option>
+                        <option value="3">Toda Quarta-feira</option>
+                        <option value="4">Toda Quinta-feira</option>
+                        <option value="5">Toda Sexta-feira</option>
+                        <option value="6">Todo Sábado</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label class="checkbox-group">
                         <input type="checkbox" id="colabAtivo" checked>
                         <span>Colaborador Ativo</span>
@@ -268,6 +305,7 @@
                         <th>Matrícula</th>
                         <th>Setor</th>
                         <th>Turno</th>
+                        <th>Folga Fixa</th>
                         <th>Status</th>
                         <th style="text-align: right; width: 140px;">Ações</th>
                     </tr>

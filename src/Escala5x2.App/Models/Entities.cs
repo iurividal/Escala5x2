@@ -34,6 +34,7 @@ public class Setor
     public int Id { get; set; }
     public string Nome { get; set; } = string.Empty;
     public int MaxFolgasSimultaneas { get; set; } = 1;
+    public string? DiasEvitarFolga { get; set; } // ex: "3,5,6" (Quarta, Sexta, Sábado)
 }
 
 public class Turno
@@ -80,6 +81,10 @@ public class Colaborador
     public string? Matricula { get; set; }
     public string? Telefone { get; set; }
     public bool Ativo { get; set; } = true;
+
+    // Folgas fixas semanais (1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab, null=Rotativa)
+    public int? DiaFolgaFixo1 { get; set; }
+    public int? DiaFolgaFixo2 { get; set; }
 
     public string? SetorNome { get; set; }
     public string? TurnoPadraoNome { get; set; }

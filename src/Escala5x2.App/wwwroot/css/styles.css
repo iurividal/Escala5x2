@@ -677,6 +677,40 @@ body {
     padding: 6px;
 }
 
+/* Week Grouping Header & Separators */
+.row-weeks-header th {
+    padding: 6px 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+}
+
+.th-semana {
+    background: linear-gradient(180deg, rgba(99, 102, 241, 0.22) 0%, rgba(99, 102, 241, 0.08) 100%) !important;
+    color: #a5b4fc !important;
+    border: 1px solid rgba(99, 102, 241, 0.45) !important;
+    border-bottom: 2px solid rgba(99, 102, 241, 0.6) !important;
+}
+
+.week-separator-border {
+    position: relative;
+}
+
+.week-separator-border::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    bottom: -2px;
+    width: 3px;
+    background: rgba(99, 102, 241, 0.55);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 2;
+}
+
 /* Header Columns */
 .scale-table th {
     background-color: var(--bg-tertiary);

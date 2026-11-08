@@ -106,6 +106,8 @@ public class RepositoryCrudTests : IDisposable
             Nome = "Maria Silva",
             Matricula = "MAT-001",
             Telefone = "11999998888",
+            DiaFolgaFixo1 = 1,
+            DiaFolgaFixo2 = 2,
             Ativo = true
         };
         var colabId = await colabRepo.AddAsync(colab);
@@ -129,6 +131,8 @@ public class RepositoryCrudTests : IDisposable
         Assert.Equal("Maria Silva", fetched.Nome);
         Assert.Equal(setorId, fetched.SetorId);
         Assert.Equal(turnoId, fetched.TurnoPadraoId);
+        Assert.Equal(1, fetched.DiaFolgaFixo1);
+        Assert.Equal(2, fetched.DiaFolgaFixo2);
         Assert.True(fetched.Ativo);
 
         // 4. Update

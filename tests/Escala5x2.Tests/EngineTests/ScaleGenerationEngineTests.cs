@@ -350,6 +350,75 @@ public class ScaleGenerationEngineTests
     }
 
     [Fact]
+    public void Colaborador_ComFolgaFixa_RecebeFolgaFixaEUmDomingoPorMes()
+    {
+        var setor = new Setor { Id = 1, Nome = "Balcão", MaxFolgasSimultaneas = 1 };
+        var colab = new Colaborador 
+        { 
+            Id = 1, 
+            Nome = "Carlos Fixo", 
+            SetorId = 1,
+            DiaFolgaFixo1 = 1, // Segunda-feira
+            DiaFolgaFixo2 = 2  // Terça-feira
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Colaboradores = new List<Colaborador> { colab }
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        var diasColab = result.Dias.Where(d => d.ColaboradorId == colab.Id).ToList();
+
+        // Pelo menos 1 domingo de folga no mês garantido
+        var domingosFolga = diasColab.Count(d => DateTime.Parse(d.Data).DayOfWeek == DayOfWeek.Sunday && (d.Tipo == "Folga" || d.Tipo == "Domingo"));
+        Assert.True(domingosFolga >= 1, "Deveria ter pelo menos 1 domingo de folga.");
+
+        // Segundas-feiras (DiaFolgaFixo1 = 1) devem ser contempladas como folga nas semanas
+        var segundasFolga = diasColab.Count(d => DateTime.Parse(d.Data).DayOfWeek == DayOfWeek.Monday && (d.Tipo == "Folga" || d.Tipo == "Domingo"));
+        Assert.True(segundasFolga >= 3, $"Deveria ter a maior parte das segundas como folga fixa (recebeu {segundasFolga}).");
+    }
+
+    [Fact]
+    public void Setor_ComDiasEvitarFolga_EvitaFolgasAutomaticasNosDiasDePico()
+    {
+        // Setor com pico de movimento na Quarta (3), Sexta (5) e Sábado (6)
+        var setor = new Setor 
+        { 
+            Id = 1, 
+            Nome = "Pizzaria", 
+            MaxFolgasSimultaneas = 1,
+            DiasEvitarFolga = "3,5,6" 
+        };
+        var colab = new Colaborador { Id = 1, Nome = "Pizzaiolo", SetorId = 1 };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Colaboradores = new List<Colaborador> { colab }
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        var folgas = result.Dias
+            .Where(d => d.ColaboradorId == colab.Id && (d.Tipo == "Folga" || d.Tipo == "Domingo"))
+            .Select(d => DateTime.Parse(d.Data).DayOfWeek)
+            .ToList();
+
+        // Não deve alocar folgas automáticas nos dias de pico (Sexta=5 ou Sábado=6), priorizando outros dias
+        var folgasEmDiasDePico = folgas.Count(dow => dow == DayOfWeek.Friday || dow == DayOfWeek.Saturday);
+        Assert.True(folgasEmDiasDePico == 0, $"Não deveria haver folgas alocadas na Sexta ou Sábado, mas encontrou {folgasEmDiasDePico}.");
+    }
+
+    [Fact]
     public void DependencyInjection_DeveResolverIScaleGenerationEngine()
     {
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();

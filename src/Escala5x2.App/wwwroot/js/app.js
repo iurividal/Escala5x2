@@ -150,6 +150,8 @@
         colabMatricula: document.getElementById('colabMatricula'),
         colabSetorId: document.getElementById('colabSetorId'),
         colabTurnoId: document.getElementById('colabTurnoId'),
+        colabDiaFixo1: document.getElementById('colabDiaFixo1'),
+        colabDiaFixo2: document.getElementById('colabDiaFixo2'),
         colabAtivo: document.getElementById('colabAtivo'),
         btnSalvarColab: document.getElementById('btnSalvarColab'),
         btnCancelarColab: document.getElementById('btnCancelarColab'),
@@ -409,13 +411,34 @@
         }
     }
 
+    const DOW_LABELS = {
+        1: 'Seg',
+        2: 'Ter',
+        3: 'Qua',
+        4: 'Qui',
+        5: 'Sex',
+        6: 'Sáb',
+        0: 'Dom'
+    };
+
     function renderSetoresTable() {
         el.tbodySetores.innerHTML = '';
         state.setores.forEach(s => {
+            let diasEvitarStr = '';
+            if (s.diasEvitarFolga) {
+                const parts = s.diasEvitarFolga.split(',').map(x => DOW_LABELS[parseInt(x.trim(), 10)]).filter(Boolean);
+                if (parts.length) {
+                    diasEvitarStr = `<div style="font-size: 0.72rem; color: #f59e0b; margin-top: 2px;">⚡ Evita: ${parts.join(', ')}</div>`;
+                }
+            }
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${s.id}</td>
-                <td><strong>${s.nome}</strong></td>
+                <td>
+                    <strong>${s.nome}</strong>
+                    ${diasEvitarStr}
+                </td>
                 <td><span class="sector-badge font-mono">Máx: ${s.maxFolgasSimultaneas}</span></td>
                 <td style="text-align: right;">
                     <button class="btn btn-secondary btn-sm" onclick="window.editarSetor(${s.id})">Editar</button>
@@ -438,6 +461,12 @@
         el.setorId.value = s.id;
         el.setorNome.value = s.nome;
         el.setorMaxFolgas.value = s.maxFolgasSimultaneas;
+
+        const evList = (s.diasEvitarFolga || '').split(',').map(x => x.trim());
+        document.querySelectorAll('input[name="setorEvitarDia"]').forEach(chk => {
+            chk.checked = evList.includes(chk.value);
+        });
+
         el.btnSalvarSetor.textContent = 'Atualizar Setor';
         el.btnCancelarSetor.style.display = 'inline-flex';
     };
@@ -576,6 +605,18 @@
         state.colaboradores.forEach(c => {
             const setor = state.setores.find(s => s.id === c.setorId);
             const turno = state.turnos.find(t => t.id === c.turnoPadraoId);
+
+            let folgaFixaTxt = '<span class="text-muted">Rotativa 5x2</span>';
+            const f1 = c.diaFolgaFixo1 != null ? DOW_LABELS[c.diaFolgaFixo1] : null;
+            const f2 = c.diaFolgaFixo2 != null ? DOW_LABELS[c.diaFolgaFixo2] : null;
+            if (f1 && f2) {
+                folgaFixaTxt = `<span style="color: #60a5fa; font-weight: 600;">${f1} + ${f2}</span>`;
+            } else if (f1) {
+                folgaFixaTxt = `<span style="color: #60a5fa; font-weight: 600;">${f1}</span>`;
+            } else if (f2) {
+                folgaFixaTxt = `<span style="color: #60a5fa; font-weight: 600;">${f2}</span>`;
+            }
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${c.id}</td>
@@ -583,6 +624,7 @@
                 <td><span class="font-mono text-muted">${c.matricula || '-'}</span></td>
                 <td>${setor ? setor.nome : `Setor #${c.setorId}`}</td>
                 <td>${turno ? turno.nome : '-'}</td>
+                <td>${folgaFixaTxt}</td>
                 <td>
                     <span class="legend-chip ${c.ativo ? 'chip-tr' : 'chip-fe'}" style="width: auto; padding: 2px 6px;">
                         ${c.ativo ? 'Ativo' : 'Inativo'}
@@ -605,6 +647,8 @@
         el.colabMatricula.value = c.matricula || '';
         el.colabSetorId.value = c.setorId;
         el.colabTurnoId.value = c.turnoPadraoId || '';
+        el.colabDiaFixo1.value = c.diaFolgaFixo1 != null ? c.diaFolgaFixo1 : '';
+        el.colabDiaFixo2.value = c.diaFolgaFixo2 != null ? c.diaFolgaFixo2 : '';
         el.colabAtivo.checked = c.ativo;
         el.btnSalvarColab.textContent = 'Atualizar Colaborador';
         el.btnCancelarColab.style.display = 'inline-flex';
@@ -827,6 +871,21 @@
             });
         }
 
+        // Agrupamento de Semanas (Semana 1, Semana 2, etc.)
+        const semanas = [];
+        let curSemana = { index: 1, dias: [] };
+        diasMesArray.forEach((d, idx) => {
+            curSemana.dias.push(d);
+            const isLast = (idx === diasMesArray.length - 1);
+            if (d.diaSemana === 0 || isLast) {
+                d.isEndOfWeek = true;
+                semanas.push(curSemana);
+                curSemana = { index: semanas.length + 1, dias: [] };
+            } else {
+                d.isEndOfWeek = false;
+            }
+        });
+
         // Render Alerts
         renderAlerts(scaleData.alertas || []);
 
@@ -870,11 +929,20 @@
                     <div class="table-wrapper">
                         <table class="scale-table">
                             <thead>
+                                <tr class="row-weeks-header">
+                                    <th class="col-colab" style="background: var(--bg-tertiary); border: none;"></th>
+                                    <th class="col-totals" style="background: var(--bg-tertiary); border: none;"></th>
+                                    ${semanas.map(sem => `
+                                        <th colspan="${sem.dias.length}" class="th-semana ${sem.dias[sem.dias.length - 1].isEndOfWeek ? 'week-separator-border' : ''}">
+                                            Semana ${sem.index} <span style="font-weight: 400; opacity: 0.8; font-size: 0.65rem;">(Dia ${String(sem.dias[0].dia).padStart(2, '0')} - ${String(sem.dias[sem.dias.length - 1].dia).padStart(2, '0')})</span>
+                                        </th>
+                                    `).join('')}
+                                </tr>
                                 <tr>
                                     <th class="col-colab">Colaborador</th>
                                     <th class="col-totals">Totais</th>
                                     ${diasMesArray.map(d => `
-                                        <th class="${d.isSunday ? 'is-sunday' : ''}">
+                                        <th class="${d.isSunday ? 'is-sunday' : ''} ${d.isEndOfWeek ? 'week-separator-border' : ''}">
                                             <span class="th-day">${String(d.dia).padStart(2, '0')}</span>
                                             <span class="th-weekday">${d.diaSemanaNome}</span>
                                         </th>
@@ -906,10 +974,11 @@
                 // Render each chemical element day cell
                 diasMesArray.forEach(d => {
                     const diaDto = diasMap[d.dataStr];
+                    const separatorClass = d.isEndOfWeek ? 'week-separator-border' : '';
                     if (diaDto) {
-                        html += `<td>${renderElementCell(diaDto, d)}</td>`;
+                        html += `<td class="${separatorClass}">${renderElementCell(diaDto, d)}</td>`;
                     } else {
-                        html += `<td><div class="elem-cell text-muted" style="opacity: 0.3;">-</div></td>`;
+                        html += `<td class="${separatorClass}"><div class="elem-cell text-muted" style="opacity: 0.3;">-</div></td>`;
                     }
                 });
 
@@ -936,9 +1005,10 @@
 
                 const isExceeded = folgasCount > setor.maxFolgasSimultaneas;
                 const badgeClass = isExceeded ? 'summary-alert' : 'summary-normal';
+                const separatorClass = d.isEndOfWeek ? 'week-separator-border' : '';
 
                 html += `
-                    <td>
+                    <td class="${separatorClass}">
                         <span class="summary-badge ${badgeClass}" title="Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})">
                             ${folgasCount > setor.maxFolgasSimultaneas ? '⚠️ ' : ''}${folgasCount}/${setor.maxFolgasSimultaneas}
                         </span>
@@ -1373,11 +1443,16 @@
             const nome = el.setorNome.value.trim();
             const maxFolgas = parseInt(el.setorMaxFolgas.value, 10) || 1;
 
+            const diasEvitar = Array.from(document.querySelectorAll('input[name="setorEvitarDia"]:checked'))
+                .map(chk => chk.value)
+                .join(',');
+
             try {
                 await apiRequest('/api/setores', 'POST', {
                     id,
                     nome,
-                    maxFolgasSimultaneas: maxFolgas
+                    maxFolgasSimultaneas: maxFolgas,
+                    diasEvitarFolga: diasEvitar
                 });
                 resetSetorForm();
                 await loadSetores();
@@ -1433,6 +1508,8 @@
             const matricula = el.colabMatricula.value.trim();
             const setorId = parseInt(el.colabSetorId.value, 10);
             const turnoPadraoId = parseInt(el.colabTurnoId.value, 10) || null;
+            const diaFolgaFixo1 = el.colabDiaFixo1.value ? parseInt(el.colabDiaFixo1.value, 10) : null;
+            const diaFolgaFixo2 = el.colabDiaFixo2.value ? parseInt(el.colabDiaFixo2.value, 10) : null;
             const ativo = el.colabAtivo.checked;
 
             if (!setorId) {
@@ -1447,6 +1524,8 @@
                     matricula,
                     setorId,
                     turnoPadraoId,
+                    diaFolgaFixo1,
+                    diaFolgaFixo2,
                     ativo
                 });
                 resetColabForm();
@@ -1515,6 +1594,7 @@
         el.setorId.value = '0';
         el.setorNome.value = '';
         el.setorMaxFolgas.value = '1';
+        document.querySelectorAll('input[name="setorEvitarDia"]').forEach(chk => chk.checked = false);
         el.btnSalvarSetor.textContent = 'Salvar Setor';
         el.btnCancelarSetor.style.display = 'none';
     }
@@ -1538,6 +1618,8 @@
         el.colabMatricula.value = '';
         el.colabSetorId.value = '';
         el.colabTurnoId.value = '';
+        if (el.colabDiaFixo1) el.colabDiaFixo1.value = '';
+        if (el.colabDiaFixo2) el.colabDiaFixo2.value = '';
         el.colabAtivo.checked = true;
         el.btnSalvarColab.textContent = 'Salvar Colaborador';
         el.btnCancelarColab.style.display = 'none';
