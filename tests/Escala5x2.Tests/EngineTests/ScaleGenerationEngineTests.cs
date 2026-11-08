@@ -1,0 +1,318 @@
+using Escala5x2.App.Models;
+using Escala5x2.App.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Escala5x2.Tests.EngineTests;
+
+public class ScaleGenerationEngineTests
+{
+    private readonly IScaleGenerationEngine _engine = new ScaleGenerationEngine();
+
+    [Fact]
+    public void RegraClt6Dias_NenhumColaboradorTrabalhaMaisDe6DiasSeguidosEmJanelaDe7Dias()
+    {
+        var setor = new Setor { Id = 1, Nome = "Atendimento", MaxFolgasSimultaneas = 2 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Ana", SetorId = 1 },
+            new() { Id = 2, Nome = "Bruno", SetorId = 1 },
+            new() { Id = 3, Nome = "Carla", SetorId = 1 }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11, // 30 dias
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Dias);
+
+        foreach (var colab in colabs)
+        {
+            var diasColab = result.Dias
+                .Where(d => d.ColaboradorId == colab.Id)
+                .OrderBy(d => d.Data)
+                .ToList();
+
+            Assert.Equal(30, diasColab.Count);
+
+            // Em qualquer janela de 7 dias consecutivos, deve haver pelo menos 1 folga (max 6 dias seguidos de trabalho)
+            for (int i = 0; i <= diasColab.Count - 7; i++)
+            {
+                var janela7Dias = diasColab.Skip(i).Take(7).ToList();
+                var folgasNaJanela = janela7Dias.Count(d => d.Tipo == "Folga");
+                var diasTrabalhoNaJanela = janela7Dias.Count(d => d.Tipo == "Trabalho" || d.Tipo == "FeriadoTrabalhado");
+
+                Assert.True(folgasNaJanela >= 1, $"Colaborador {colab.Nome} na janela a partir do dia {janela7Dias.First().Data} não possui folga.");
+                Assert.True(diasTrabalhoNaJanela <= 6, $"Colaborador {colab.Nome} trabalha mais de 6 dias seguidos na janela {janela7Dias.First().Data}.");
+            }
+        }
+    }
+
+    [Fact]
+    public void RegraDomingo_TodoColaboradorTemPeloMenosUmDomingoDeFolgaNoMes()
+    {
+        var setor = new Setor { Id = 1, Nome = "Cozinha", MaxFolgasSimultaneas = 1 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Lucas", SetorId = 1 },
+            new() { Id = 2, Nome = "Mariana", SetorId = 1 },
+            new() { Id = 3, Nome = "Pedro", SetorId = 1 }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11, // Novembro 2026 tem domingos nos dias 1, 8, 15, 22, 29
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+
+        foreach (var colab in colabs)
+        {
+            var domingosDeFolga = result.Dias
+                .Where(d => d.ColaboradorId == colab.Id && d.Tipo == "Folga")
+                .Count(d => DateTime.Parse(d.Data).DayOfWeek == DayOfWeek.Sunday);
+
+            Assert.True(domingosDeFolga >= 1, $"Colaborador {colab.Nome} não teve nenhum domingo de folga no mês.");
+        }
+    }
+
+    [Fact]
+    public void Proporcao5x2_CadaColaboradorAcumulaExatamenteDuasFolgasPorSemanaCheia()
+    {
+        var setor = new Setor { Id = 1, Nome = "Caixa", MaxFolgasSimultaneas = 2 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Fernanda", SetorId = 1 },
+            new() { Id = 2, Nome = "Rafael", SetorId = 1 }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11, // Semanas cheias (segunda a domingo): 02-08, 09-15, 16-22, 23-29
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+
+        // Semanas cheias de segunda a domingo dentro do mês
+        var semanasCheias = new List<(string Inicio, string Fim)>
+        {
+            ("2026-11-02", "2026-11-08"),
+            ("2026-11-09", "2026-11-15"),
+            ("2026-11-16", "2026-11-22"),
+            ("2026-11-23", "2026-11-29")
+        };
+
+        foreach (var colab in colabs)
+        {
+            foreach (var (inicio, fim) in semanasCheias)
+            {
+                var folgasNaSemana = result.Dias
+                    .Where(d => d.ColaboradorId == colab.Id
+                                && string.Compare(d.Data, inicio) >= 0
+                                && string.Compare(d.Data, fim) <= 0
+                                && d.Tipo == "Folga")
+                    .Count();
+
+                Assert.Equal(2, folgasNaSemana);
+            }
+        }
+    }
+
+    [Fact]
+    public void AlertaDesfalque_GeraAlertaQuandoFolgasExcedemMaxFolgasSimultaneas()
+    {
+        var setor = new Setor { Id = 1, Nome = "Bar", MaxFolgasSimultaneas = 1 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Colab 1", SetorId = 1 },
+            new() { Id = 2, Nome = "Colab 2", SetorId = 1 }
+        };
+
+        // Ambos trabalharam os últimos 6 dias do mês anterior, forçando folga obrigatória no dia 01/11 para não violar CLT
+        var historico = new List<HistoricoDiaAnterior>
+        {
+            new(1, "2026-10-26", "Trabalho"),
+            new(1, "2026-10-27", "Trabalho"),
+            new(1, "2026-10-28", "Trabalho"),
+            new(1, "2026-10-29", "Trabalho"),
+            new(1, "2026-10-30", "Trabalho"),
+            new(1, "2026-10-31", "Trabalho"),
+
+            new(2, "2026-10-26", "Trabalho"),
+            new(2, "2026-10-27", "Trabalho"),
+            new(2, "2026-10-28", "Trabalho"),
+            new(2, "2026-10-29", "Trabalho"),
+            new(2, "2026-10-30", "Trabalho"),
+            new(2, "2026-10-31", "Trabalho")
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs,
+            HistoricoDiasAnteriores = historico
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Alertas);
+
+        var alertaDia1 = result.Alertas.FirstOrDefault(a => a.SetorId == setor.Id && a.Data == "2026-11-01");
+        Assert.NotNull(alertaDia1);
+        Assert.Equal(2, alertaDia1.FolgasCount);
+        Assert.Equal(1, alertaDia1.MaxPermitido);
+        Assert.Equal(1, alertaDia1.FreelancersNecessarios);
+    }
+
+    [Fact]
+    public void ContinuidadeEntreMeses_ProgramaFolgaAntesDo3oDiaQuandoTrabalhou4DiasNoMesAnterior()
+    {
+        var setor = new Setor { Id = 1, Nome = "Recepção", MaxFolgasSimultaneas = 2 };
+        var colab = new Colaborador { Id = 1, Nome = "Marcos", SetorId = 1 };
+
+        // Colaborador trabalhou os últimos 4 dias do mês anterior
+        var historico = new List<HistoricoDiaAnterior>
+        {
+            new(1, "2026-10-28", "Trabalho"),
+            new(1, "2026-10-29", "Trabalho"),
+            new(1, "2026-10-30", "Trabalho"),
+            new(1, "2026-10-31", "Trabalho")
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Colaboradores = new List<Colaborador> { colab },
+            HistoricoDiasAnteriores = historico
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        var dias = result.Dias
+            .Where(d => d.ColaboradorId == colab.Id)
+            .OrderBy(d => d.Data)
+            .ToList();
+
+        // O novo mês programa folga antes do 3º dia (no dia 1 ou dia 2) para não ultrapassar 6 dias seguidos
+        var primeiraFolga = dias.FirstOrDefault(d => d.Tipo == "Folga");
+        Assert.NotNull(primeiraFolga);
+
+        var diaPrimeiraFolga = int.Parse(primeiraFolga.Data.Split('-')[2]);
+        Assert.True(diaPrimeiraFolga <= 2, $"A primeira folga deveria ocorrer antes do 3º dia (dia 1 ou 2), mas ocorreu no dia {diaPrimeiraFolga}.");
+
+        // Verifica que em nenhum momento da transição trabalhou mais de 6 dias seguidos
+        var todosOsDias = historico.Select(h => h.Tipo)
+            .Concat(dias.Select(d => d.Tipo))
+            .ToList();
+
+        int streakTrabalho = 0;
+        foreach (var tipo in todosOsDias)
+        {
+            if (tipo == "Trabalho" || tipo == "FeriadoTrabalhado")
+            {
+                streakTrabalho++;
+                Assert.True(streakTrabalho <= 6, $"Streak de trabalho consecutivo excedeu 6 dias: atingiu {streakTrabalho}.");
+            }
+            else
+            {
+                streakTrabalho = 0;
+            }
+        }
+    }
+
+    [Fact]
+    public void Feriados_FechadoGeraFolgaGeralESemAlerta_AbertoMarcaTrabalho()
+    {
+        var setor = new Setor { Id = 1, Nome = "Salão", MaxFolgasSimultaneas = 1 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Colab 1", SetorId = 1 },
+            new() { Id = 2, Nome = "Colab 2", SetorId = 1 }
+        };
+
+        var feriados = new List<Feriado>
+        {
+            new() { Data = "2026-11-02", Descricao = "Finados", AbreEstabelecimento = false },
+            new() { Data = "2026-11-15", Descricao = "Proclamação", AbreEstabelecimento = true }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs,
+            Feriados = feriados
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        // No feriado fechado (02/11), ambos devem folgar
+        var diasFeriadoFechado = result.Dias.Where(d => d.Data == "2026-11-02").ToList();
+        Assert.All(diasFeriadoFechado, d => Assert.Equal("Folga", d.Tipo));
+
+        // Empresa fechada não gera alerta de desfalque
+        Assert.DoesNotContain(result.Alertas, a => a.Data == "2026-11-02");
+
+        // No feriado aberto (15/11), quem trabalha fica como "FeriadoTrabalhado"
+        var diasFeriadoAberto = result.Dias.Where(d => d.Data == "2026-11-15").ToList();
+        Assert.Contains(diasFeriadoAberto, d => d.Tipo == "FeriadoTrabalhado" || d.Tipo == "Folga");
+    }
+
+    [Theory]
+    [InlineData(2023, 2, 28)] // Fevereiro ano normal
+    [InlineData(2024, 2, 29)] // Fevereiro bissexto
+    [InlineData(2026, 4, 30)] // Mês de 30 dias
+    [InlineData(2026, 5, 31)] // Mês de 31 dias
+    public void DiferentesTamanhosDeMes_GeraQuantidadeExataDeDias(int ano, int mes, int diasEsperados)
+    {
+        var colab = new Colaborador { Id = 1, Nome = "Teste", SetorId = 1 };
+        var request = new ScaleGenerationRequest
+        {
+            Ano = ano,
+            Mes = mes,
+            Colaboradores = new List<Colaborador> { colab }
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        Assert.Equal(diasEsperados, result.Dias.Count);
+    }
+
+    [Fact]
+    public void DependencyInjection_DeveResolverIScaleGenerationEngine()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddScoped<IScaleGenerationEngine, ScaleGenerationEngine>();
+
+        var provider = services.BuildServiceProvider();
+        var engineResolved = provider.GetService<IScaleGenerationEngine>();
+
+        Assert.NotNull(engineResolved);
+        Assert.IsType<ScaleGenerationEngine>(engineResolved);
+    }
+}

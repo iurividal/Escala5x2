@@ -1,4 +1,5 @@
 using Escala5x2.App.Data;
+using Escala5x2.App.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,7 @@ builder.Services.AddScoped<IColaboradorRepository, ColaboradorRepository>();
 builder.Services.AddScoped<IFeriadoRepository, FeriadoRepository>();
 builder.Services.AddScoped<IFreelancerRepository, FreelancerRepository>();
 builder.Services.AddScoped<IEscalaRepository, EscalaRepository>();
+builder.Services.AddScoped<IScaleGenerationEngine, ScaleGenerationEngine>();
 
 var app = builder.Build();
 
