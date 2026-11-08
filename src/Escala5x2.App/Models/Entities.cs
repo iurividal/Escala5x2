@@ -124,6 +124,11 @@ public class EscalaDia
     public int? FreelancerId { get; set; }
     public bool IsManualOverride { get; set; } = false;
 
+    public string? MotivoAfastamento { get; set; }
+    public string? DetalheAfastamento { get; set; }
+    public string? DocumentoNome { get; set; }
+    public string? DocumentoBase64 { get; set; }
+
     public string? ColaboradorNome { get; set; }
     public string? TurnoNome { get; set; }
     public string? FreelancerNome { get; set; }

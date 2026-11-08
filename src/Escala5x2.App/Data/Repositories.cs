@@ -598,6 +598,7 @@ public class EscalaRepository : IEscalaRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             SELECT d.Id, d.EscalaMesId, d.ColaboradorId, d.Data, d.Tipo, d.TurnoId, d.FreelancerId, d.IsManualOverride,
+                   d.MotivoAfastamento, d.DetalheAfastamento, d.DocumentoNome, d.DocumentoBase64,
                    c.Nome AS ColaboradorNome, t.Nome AS TurnoNome, f.Nome AS FreelancerNome
             FROM EscalaDia d
             LEFT JOIN Colaborador c ON d.ColaboradorId = c.Id
@@ -614,6 +615,7 @@ public class EscalaRepository : IEscalaRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             SELECT d.Id, d.EscalaMesId, d.ColaboradorId, d.Data, d.Tipo, d.TurnoId, d.FreelancerId, d.IsManualOverride,
+                   d.MotivoAfastamento, d.DetalheAfastamento, d.DocumentoNome, d.DocumentoBase64,
                    c.Nome AS ColaboradorNome, t.Nome AS TurnoNome, f.Nome AS FreelancerNome
             FROM EscalaDia d
             LEFT JOIN Colaborador c ON d.ColaboradorId = c.Id
@@ -630,8 +632,10 @@ public class EscalaRepository : IEscalaRepository
         connection.Open();
         using var transaction = connection.BeginTransaction();
         const string sql = """
-            INSERT INTO EscalaDia (EscalaMesId, ColaboradorId, Data, Tipo, TurnoId, FreelancerId, IsManualOverride)
-            VALUES (@EscalaMesId, @ColaboradorId, @Data, @Tipo, @TurnoId, @FreelancerId, @IsManualOverride);
+            INSERT INTO EscalaDia (EscalaMesId, ColaboradorId, Data, Tipo, TurnoId, FreelancerId, IsManualOverride,
+                                   MotivoAfastamento, DetalheAfastamento, DocumentoNome, DocumentoBase64)
+            VALUES (@EscalaMesId, @ColaboradorId, @Data, @Tipo, @TurnoId, @FreelancerId, @IsManualOverride,
+                    @MotivoAfastamento, @DetalheAfastamento, @DocumentoNome, @DocumentoBase64);
             """;
         var count = await connection.ExecuteAsync(sql, dias, transaction);
         transaction.Commit();
@@ -643,7 +647,9 @@ public class EscalaRepository : IEscalaRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             UPDATE EscalaDia
-            SET Tipo = @Tipo, TurnoId = @TurnoId, FreelancerId = @FreelancerId, IsManualOverride = @IsManualOverride
+            SET Tipo = @Tipo, TurnoId = @TurnoId, FreelancerId = @FreelancerId, IsManualOverride = @IsManualOverride,
+                MotivoAfastamento = @MotivoAfastamento, DetalheAfastamento = @DetalheAfastamento,
+                DocumentoNome = @DocumentoNome, DocumentoBase64 = @DocumentoBase64
             WHERE Id = @Id;
             """;
         var rows = await connection.ExecuteAsync(sql, dia);

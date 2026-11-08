@@ -169,6 +169,10 @@
                     <span class="legend-chip chip-fe">Fe</span>
                     <span><strong>Feriado</strong> (Trabalhado / Ajustado)</span>
                 </div>
+                <div class="legend-item">
+                    <span class="legend-chip chip-af">Af</span>
+                    <span><strong>Afastamento</strong> (Atestado / Licença)</span>
+                </div>
             </div>
         </div>
 
@@ -515,12 +519,54 @@
                 <!-- Status Modification -->
                 <div class="form-group">
                     <label class="form-label">Alternar Estado Químico (Tipo):</label>
-                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
-                        <button type="button" class="btn btn-secondary" id="btnSetTr" style="border-color: var(--color-tr); color: var(--color-tr);">[Tr] Trabalho</button>
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem;">
+                        <button type="button" class="btn btn-secondary" id="btnSetTr" style="border-color: var(--color-tr); color: var(--color-tr);">[Tr] Trab.</button>
                         <button type="button" class="btn btn-secondary" id="btnSetFo" style="border-color: var(--color-fo); color: var(--color-fo);">[Fo] Folga</button>
-                        <button type="button" class="btn btn-secondary" id="btnSetDm" style="border-color: var(--color-dm); color: var(--color-dm);">[Dm] Domingo</button>
-                        <button type="button" class="btn btn-secondary" id="btnSetFe" style="border-color: var(--color-fe); color: var(--color-fe);">[Fe] Feriado</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetDm" style="border-color: var(--color-dm); color: var(--color-dm);">[Dm] Dom.</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetFe" style="border-color: var(--color-fe); color: var(--color-fe);">[Fe] Fer.</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetAf" style="border-color: #ec4899; color: #f472b6;">[Af] Afast.</button>
                     </div>
+                </div>
+
+                <!-- Afastamento & Atestados Section -->
+                <div class="form-group" id="groupInspAfastamento" style="display: none; background: rgba(236, 72, 153, 0.08); border: 1px solid rgba(236, 72, 153, 0.3); border-radius: 8px; padding: 0.85rem; margin-top: 0.75rem;">
+                    <div style="font-weight: 700; color: #f472b6; font-size: 0.85rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span>📋 Detalhes do Afastamento / Atestado</span>
+                    </div>
+
+                    <div style="margin-bottom: 0.5rem;">
+                        <label class="form-label" for="inspMotivoAfastamento" style="font-size: 0.75rem;">Motivo do Afastamento:</label>
+                        <select id="inspMotivoAfastamento" class="input-select" style="width: 100%;">
+                            <option value="Atestado Médico">Atestado Médico</option>
+                            <option value="Licença Médica / INSS">Licença Médica / INSS</option>
+                            <option value="Licença Maternidade / Paternidade">Licença Maternidade / Paternidade</option>
+                            <option value="Acidente de Trabalho">Acidente de Trabalho</option>
+                            <option value="Licença Gala / Luto">Licença Gala / Luto</option>
+                            <option value="Licença Não Remunerada">Licença Não Remunerada</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom: 0.5rem;">
+                        <label class="form-label" for="inspDetalheAfastamento" style="font-size: 0.75rem;">Observações / Detalhes (ex: CID, Médico, Dias):</label>
+                        <input type="text" id="inspDetalheAfastamento" class="input-text" placeholder="Ex: Atestado Dr. Silva - CID M54.5" style="width: 100%;">
+                    </div>
+
+                    <div>
+                        <label class="form-label" style="font-size: 0.75rem;">Documento Anexado (PDF, Foto, Comprovante):</label>
+                        <div id="boxAnexoAtual" style="display: none; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); padding: 0.4rem 0.6rem; border-radius: 6px; margin-bottom: 0.4rem;">
+                            <span id="nomeAnexoAtual" style="font-size: 0.8rem; color: #38bdf8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;"></span>
+                            <div style="display: flex; gap: 0.35rem;">
+                                <a id="btnVerAnexo" href="#" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 0.7rem; padding: 2px 6px;">Visualizar</a>
+                                <button type="button" id="btnRemoverAnexo" class="btn btn-outline-danger btn-sm" style="font-size: 0.7rem; padding: 2px 6px;">Remover</button>
+                            </div>
+                        </div>
+                        <input type="file" id="inspArquivoAfastamento" class="input-text" accept=".pdf,image/*" style="font-size: 0.75rem; padding: 4px;">
+                    </div>
+
+                    <button type="button" class="btn btn-primary btn-sm" id="btnSalvarAfastamento" style="margin-top: 0.65rem; width: 100%; background: #db2777; border-color: #be185d;">
+                        Salvar Detalhes do Afastamento
+                    </button>
                 </div>
 
                 <!-- Turno Selection (if Trabalho) -->

@@ -31,6 +31,10 @@
     --color-fe-bg: rgba(245, 158, 11, 0.14);
     --color-fe-border: rgba(245, 158, 11, 0.45);
 
+    --color-af: #ec4899; /* Afastamento (Pink/Magenta) */
+    --color-af-bg: rgba(236, 72, 153, 0.16);
+    --color-af-border: rgba(236, 72, 153, 0.5);
+
     --color-danger: #ef4444;
     --color-danger-bg: rgba(239, 68, 68, 0.15);
     --color-danger-border: rgba(239, 68, 68, 0.5);
@@ -578,6 +582,7 @@ body {
 .chip-fo { background: var(--color-fo-bg); border-color: var(--color-fo); color: var(--color-fo); }
 .chip-dm { background: var(--color-dm-bg); border-color: var(--color-dm); color: var(--color-dm); }
 .chip-fe { background: var(--color-fe-bg); border-color: var(--color-fe); color: var(--color-fe); }
+.chip-af { background: var(--color-af-bg); border-color: var(--color-af); color: var(--color-af); }
 
 /* ==========================================================================
    Alerts Banner
@@ -816,6 +821,15 @@ body {
     box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
 }
 
+.elem-cell.elem-af {
+    background: var(--color-af-bg);
+    border-color: var(--color-af-border);
+}
+.elem-cell.elem-af:hover {
+    border-color: var(--color-af);
+    box-shadow: 0 0 10px rgba(236, 72, 153, 0.35);
+}
+
 /* Cell Contents */
 .elem-top {
     display: flex;
@@ -850,6 +864,7 @@ body {
 .elem-fo .elem-symbol { color: var(--color-fo); }
 .elem-dm .elem-symbol { color: var(--color-dm); }
 .elem-fe .elem-symbol { color: var(--color-fe); }
+.elem-af .elem-symbol { color: var(--color-af); }
 
 .elem-bottom {
     display: flex;

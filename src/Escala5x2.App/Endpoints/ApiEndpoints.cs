@@ -73,10 +73,28 @@ public static class ApiEndpoints
             return Results.Ok(setor);
         });
 
-        api.MapDelete("/setores/{id:int}", async (int id, ISetorRepository repo) =>
+        api.MapDelete("/setores/{id:int}", async (int id, ISetorRepository repo, IColaboradorRepository colabRepo) =>
         {
-            var deleted = await repo.DeleteAsync(id);
-            return Results.Ok(new { success = deleted });
+            var colabs = await colabRepo.GetAllAsync(false);
+            var vinculados = colabs.Where(c => c.SetorId == id).ToList();
+            if (vinculados.Any())
+            {
+                var nomes = string.Join(", ", vinculados.Take(3).Select(c => c.Nome));
+                var msg = vinculados.Count > 3 ? $"{nomes} e outros" : nomes;
+                return Results.BadRequest(new { 
+                    message = $"Não é possível excluir o setor pois existem {vinculados.Count} colaborador(es) vinculado(s) a ele ({msg}). Altere o setor dos colaboradores antes de excluir." 
+                });
+            }
+
+            try
+            {
+                var deleted = await repo.DeleteAsync(id);
+                return Results.Ok(new { success = deleted });
+            }
+            catch (Exception)
+            {
+                return Results.BadRequest(new { message = "Não é possível excluir este setor pois ele possui registros vinculados." });
+            }
         });
 
         // -------------------------------------------------------------
@@ -106,10 +124,28 @@ public static class ApiEndpoints
             return Results.Ok(turno);
         });
 
-        api.MapDelete("/turnos/{id:int}", async (int id, ITurnoRepository repo) =>
+        api.MapDelete("/turnos/{id:int}", async (int id, ITurnoRepository repo, IColaboradorRepository colabRepo) =>
         {
-            var deleted = await repo.DeleteAsync(id);
-            return Results.Ok(new { success = deleted });
+            var colabs = await colabRepo.GetAllAsync(false);
+            var vinculados = colabs.Where(c => c.TurnoPadraoId == id).ToList();
+            if (vinculados.Any())
+            {
+                var nomes = string.Join(", ", vinculados.Take(3).Select(c => c.Nome));
+                var msg = vinculados.Count > 3 ? $"{nomes} e outros" : nomes;
+                return Results.BadRequest(new { 
+                    message = $"Não é possível excluir o turno pois existem {vinculados.Count} colaborador(es) vinculado(s) a ele ({msg}). Altere o turno padrão dos colaboradores antes de excluir." 
+                });
+            }
+
+            try
+            {
+                var deleted = await repo.DeleteAsync(id);
+                return Results.Ok(new { success = deleted });
+            }
+            catch (Exception)
+            {
+                return Results.BadRequest(new { message = "Não é possível excluir este turno pois ele já possui registros ou escalas vinculadas a ele." });
+            }
         });
 
         // -------------------------------------------------------------
@@ -354,8 +390,32 @@ public static class ApiEndpoints
             dia.Tipo = normalizedTipo;
             dia.IsManualOverride = true;
 
-            if (normalizedTipo == "Trabalho" || normalizedTipo == "FeriadoTrabalhado")
+            if (normalizedTipo == "Afastamento")
             {
+                dia.TurnoId = null;
+                dia.MotivoAfastamento = request.MotivoAfastamento ?? dia.MotivoAfastamento ?? "Atestado Médico";
+                dia.DetalheAfastamento = request.DetalheAfastamento ?? dia.DetalheAfastamento;
+                if (!string.IsNullOrEmpty(request.DocumentoNome))
+                {
+                    if (request.DocumentoNome == "__REMOVE__")
+                    {
+                        dia.DocumentoNome = null;
+                        dia.DocumentoBase64 = null;
+                    }
+                    else
+                    {
+                        dia.DocumentoNome = request.DocumentoNome;
+                        dia.DocumentoBase64 = request.DocumentoBase64;
+                    }
+                }
+            }
+            else if (normalizedTipo == "Trabalho" || normalizedTipo == "FeriadoTrabalhado")
+            {
+                dia.MotivoAfastamento = null;
+                dia.DetalheAfastamento = null;
+                dia.DocumentoNome = null;
+                dia.DocumentoBase64 = null;
+
                 if (request.TurnoId.HasValue && request.TurnoId.Value > 0)
                 {
                     dia.TurnoId = request.TurnoId.Value;
@@ -369,6 +429,10 @@ public static class ApiEndpoints
             else
             {
                 dia.TurnoId = null;
+                dia.MotivoAfastamento = null;
+                dia.DetalheAfastamento = null;
+                dia.DocumentoNome = null;
+                dia.DocumentoBase64 = null;
             }
 
             await escalaRepo.UpdateDiaAsync(dia);
@@ -469,13 +533,52 @@ public static class ApiEndpoints
                 freelancerId = request.FreelancerId
             });
         });
+
+        // GET /api/escala/documento/{diaId:int}
+        api.MapGet("/escala/documento/{diaId:int}", async (int diaId, IEscalaRepository repo) =>
+        {
+            var dia = await repo.GetDiaByIdAsync(diaId);
+            if (dia == null || string.IsNullOrEmpty(dia.DocumentoBase64))
+            {
+                return Results.NotFound(new { message = "Nenhum documento anexado para este registro de afastamento." });
+            }
+
+            string base64Data = dia.DocumentoBase64;
+            string contentType = "application/octet-stream";
+
+            if (base64Data.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            {
+                var commaIndex = base64Data.IndexOf(',');
+                if (commaIndex > 0)
+                {
+                    var header = base64Data.Substring(5, commaIndex - 5);
+                    var semiIndex = header.IndexOf(';');
+                    if (semiIndex > 0)
+                    {
+                        contentType = header.Substring(0, semiIndex);
+                    }
+                    base64Data = base64Data.Substring(commaIndex + 1);
+                }
+            }
+
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(base64Data);
+                string fileName = !string.IsNullOrWhiteSpace(dia.DocumentoNome) ? dia.DocumentoNome : $"afastamento_{diaId}";
+                return Results.File(bytes, contentType, fileName);
+            }
+            catch (Exception)
+            {
+                return Results.BadRequest(new { message = "Formato do documento anexado é inválido." });
+            }
+        });
     }
 
     // -------------------------------------------------------------
     // Helper Methods
     // -------------------------------------------------------------
 
-    private static string NormalizeTipo(string? rawTipo)
+    private static string NormalizeTipo(string rawTipo)
     {
         if (string.IsNullOrWhiteSpace(rawTipo)) return "Trabalho";
         var t = rawTipo.Trim().ToLowerInvariant();
@@ -486,6 +589,7 @@ public static class ApiEndpoints
             "fo" or "folga" => "Folga",
             "dm" or "domingo" => "Folga",
             "fe" or "feriado" or "feriadotrabalhado" => "FeriadoTrabalhado",
+            "af" or "afastamento" or "licenca" or "atestado" => "Afastamento",
             _ => rawTipo
         };
     }
@@ -510,7 +614,17 @@ public static class ApiEndpoints
 
         var tipo = dia.Tipo ?? "Trabalho";
 
-        if (tipo.Equals("FeriadoTrabalhado", StringComparison.OrdinalIgnoreCase) ||
+        if (tipo.Equals("Afastamento", StringComparison.OrdinalIgnoreCase) ||
+            tipo.Equals("Af", StringComparison.OrdinalIgnoreCase) ||
+            tipo.Equals("Licenca", StringComparison.OrdinalIgnoreCase) ||
+            tipo.Equals("Atestado", StringComparison.OrdinalIgnoreCase))
+        {
+            sigla = "Af";
+            horas = 0.0;
+            corHex = "#EC4899"; // Rosa / Magenta neon
+            tipoClass = "cell-afastamento";
+        }
+        else if (tipo.Equals("FeriadoTrabalhado", StringComparison.OrdinalIgnoreCase) ||
             tipo.Equals("Fe", StringComparison.OrdinalIgnoreCase) ||
             tipo.Equals("Feriado", StringComparison.OrdinalIgnoreCase))
         {
@@ -567,7 +681,11 @@ public static class ApiEndpoints
             Sigla = sigla,
             Horas = horas,
             CorHex = corHex,
-            TipoClass = tipoClass
+            TipoClass = tipoClass,
+            MotivoAfastamento = dia.MotivoAfastamento,
+            DetalheAfastamento = dia.DetalheAfastamento,
+            DocumentoNome = dia.DocumentoNome,
+            DocumentoBase64 = dia.DocumentoBase64
         };
     }
 
@@ -677,6 +795,10 @@ public class AjustarDiaRequest
     public int? Id { get; set; }
     public string Tipo { get; set; } = string.Empty;
     public int? TurnoId { get; set; }
+    public string? MotivoAfastamento { get; set; }
+    public string? DetalheAfastamento { get; set; }
+    public string? DocumentoNome { get; set; }
+    public string? DocumentoBase64 { get; set; }
 }
 
 public class AlocarFreelancerRequest
@@ -703,10 +825,17 @@ public class EscalaDiaDto
     public bool IsManualOverride { get; set; }
 
     // Periodic Table Integration
-    public string Sigla { get; set; } = string.Empty; // "Tr", "Fo", "Dm", "Fe"
+    public string Sigla { get; set; } = string.Empty; // "Tr", "Fo", "Dm", "Fe", "Af"
     public double Horas { get; set; }
     public string CorHex { get; set; } = string.Empty;
     public string TipoClass { get; set; } = string.Empty;
+
+    // Afastamento & Anexos
+    public string? MotivoAfastamento { get; set; }
+    public string? DetalheAfastamento { get; set; }
+    public string? DocumentoNome { get; set; }
+    public bool TemDocumento => !string.IsNullOrEmpty(DocumentoBase64);
+    public string? DocumentoBase64 { get; set; }
 }
 
 public class SetorEscalaDto

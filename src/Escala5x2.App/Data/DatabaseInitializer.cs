@@ -113,6 +113,17 @@ public static class DatabaseInitializer
 
         connection.Execute(ddl);
 
+        // Migração incremental de colunas de afastamento em EscalaDia
+        var colunasEscalaDia = connection.Query<string>("SELECT name FROM pragma_table_info('EscalaDia');").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!colunasEscalaDia.Contains("MotivoAfastamento"))
+            connection.Execute("ALTER TABLE EscalaDia ADD COLUMN MotivoAfastamento TEXT;");
+        if (!colunasEscalaDia.Contains("DetalheAfastamento"))
+            connection.Execute("ALTER TABLE EscalaDia ADD COLUMN DetalheAfastamento TEXT;");
+        if (!colunasEscalaDia.Contains("DocumentoNome"))
+            connection.Execute("ALTER TABLE EscalaDia ADD COLUMN DocumentoNome TEXT;");
+        if (!colunasEscalaDia.Contains("DocumentoBase64"))
+            connection.Execute("ALTER TABLE EscalaDia ADD COLUMN DocumentoBase64 TEXT;");
+
         var horarioCount = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM HorarioFuncionamento;");
         if (horarioCount == 0)
         {

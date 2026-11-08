@@ -52,7 +52,7 @@
                 } catch {
                     errData = { mensagem: `HTTP ${res.status}: ${res.statusText}` };
                 }
-                throw new Error(errData.mensagem || `Erro na requisição ${method} ${url}`);
+                throw new Error(errData.message || errData.mensagem || `Erro na requisição ${method} ${url}`);
             }
             return await res.json();
         } catch (err) {
@@ -122,6 +122,16 @@
         btnSetFo: document.getElementById('btnSetFo'),
         btnSetDm: document.getElementById('btnSetDm'),
         btnSetFe: document.getElementById('btnSetFe'),
+        btnSetAf: document.getElementById('btnSetAf'),
+        groupInspAfastamento: document.getElementById('groupInspAfastamento'),
+        inspMotivoAfastamento: document.getElementById('inspMotivoAfastamento'),
+        inspDetalheAfastamento: document.getElementById('inspDetalheAfastamento'),
+        boxAnexoAtual: document.getElementById('boxAnexoAtual'),
+        nomeAnexoAtual: document.getElementById('nomeAnexoAtual'),
+        btnVerAnexo: document.getElementById('btnVerAnexo'),
+        btnRemoverAnexo: document.getElementById('btnRemoverAnexo'),
+        inspArquivoAfastamento: document.getElementById('inspArquivoAfastamento'),
+        btnSalvarAfastamento: document.getElementById('btnSalvarAfastamento'),
 
         // CRUD Forms & Tables
         // Setores
@@ -969,6 +979,9 @@
         } else if (sigla === 'Fe') {
             siglaClass = 'elem-fe';
             label = 'FERIADO';
+        } else if (sigla === 'Af') {
+            siglaClass = 'elem-af';
+            label = 'AFAST.';
         }
 
         const freeBadge = diaDto.freelancerId
@@ -1070,10 +1083,32 @@
         });
 
         // Quick state cycle buttons
-        el.btnSetTr.addEventListener('click', () => changeSelectedCellTipo('Trabalho'));
-        el.btnSetFo.addEventListener('click', () => changeSelectedCellTipo('Folga'));
-        el.btnSetDm.addEventListener('click', () => changeSelectedCellTipo('Folga'));
-        el.btnSetFe.addEventListener('click', () => changeSelectedCellTipo('FeriadoTrabalhado'));
+        el.btnSetTr.addEventListener('click', () => {
+            el.groupInspAfastamento.style.display = 'none';
+            changeSelectedCellTipo('Trabalho');
+        });
+        el.btnSetFo.addEventListener('click', () => {
+            el.groupInspAfastamento.style.display = 'none';
+            changeSelectedCellTipo('Folga');
+        });
+        el.btnSetDm.addEventListener('click', () => {
+            el.groupInspAfastamento.style.display = 'none';
+            changeSelectedCellTipo('Folga');
+        });
+        el.btnSetFe.addEventListener('click', () => {
+            el.groupInspAfastamento.style.display = 'none';
+            changeSelectedCellTipo('FeriadoTrabalhado');
+        });
+        if (el.btnSetAf) {
+            el.btnSetAf.addEventListener('click', () => {
+                el.groupInspAfastamento.style.display = 'block';
+                changeSelectedCellTipo('Afastamento');
+            });
+        }
+
+        // Afastamento actions
+        if (el.btnSalvarAfastamento) el.btnSalvarAfastamento.addEventListener('click', salvarAfastamentoDetalhes);
+        if (el.btnRemoverAnexo) el.btnRemoverAnexo.addEventListener('click', removerAnexoAfastamento);
 
         // Freelancer actions
         el.btnAlocarFree.addEventListener('click', alocarFreelancerModal);
@@ -1127,7 +1162,94 @@
         // Reset validation box
         el.inspValidationBox.style.display = 'none';
 
+        // Check for Afastamento & Documents
+        const currentDia = (state.escala?.dias || []).find(d => d.id == diaId);
+        if (currentDia) {
+            if (el.inspMotivoAfastamento) el.inspMotivoAfastamento.value = currentDia.motivoAfastamento || 'Atestado Médico';
+            if (el.inspDetalheAfastamento) el.inspDetalheAfastamento.value = currentDia.detalheAfastamento || '';
+            
+            if (currentDia.documentoNome && el.boxAnexoAtual) {
+                el.boxAnexoAtual.style.display = 'flex';
+                if (el.nomeAnexoAtual) el.nomeAnexoAtual.textContent = currentDia.documentoNome;
+                if (el.btnVerAnexo) el.btnVerAnexo.href = `/api/escala/documento/${diaId}`;
+            } else if (el.boxAnexoAtual) {
+                el.boxAnexoAtual.style.display = 'none';
+            }
+        }
+
+        if (sigla === 'Af' && el.groupInspAfastamento) {
+            el.groupInspAfastamento.style.display = 'block';
+        } else if (el.groupInspAfastamento) {
+            el.groupInspAfastamento.style.display = 'none';
+        }
+
+        if (el.inspArquivoAfastamento) el.inspArquivoAfastamento.value = '';
+
         el.inspectorModal.classList.add('active');
+    }
+
+    async function salvarAfastamentoDetalhes() {
+        const diaId = parseInt(el.inspDiaId.value, 10);
+        if (!diaId) return;
+
+        const fileInput = el.inspArquivoAfastamento;
+        let base64 = null;
+        let fileName = null;
+
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+            const file = fileInput.files[0];
+            fileName = file.name;
+            base64 = await readFileAsBase64(file);
+        }
+
+        try {
+            await apiRequest('/api/escala/ajustar-dia', 'POST', {
+                escalaDiaId: diaId,
+                tipo: 'Afastamento',
+                motivoAfastamento: el.inspMotivoAfastamento ? el.inspMotivoAfastamento.value : 'Atestado Médico',
+                detalheAfastamento: el.inspDetalheAfastamento ? el.inspDetalheAfastamento.value : '',
+                documentoNome: fileName,
+                documentoBase64: base64
+            });
+
+            alert('Detalhes do afastamento e documento salvos com sucesso!');
+            await carregarEscala();
+            closeInspector();
+        } catch (err) {
+            alert('Erro ao salvar afastamento: ' + err.message);
+        }
+    }
+
+    async function removerAnexoAfastamento() {
+        const diaId = parseInt(el.inspDiaId.value, 10);
+        if (!diaId) return;
+
+        if (!confirm('Deseja realmente remover o documento anexado?')) return;
+
+        try {
+            await apiRequest('/api/escala/ajustar-dia', 'POST', {
+                escalaDiaId: diaId,
+                tipo: 'Afastamento',
+                documentoNome: '__REMOVE__',
+                documentoBase64: ''
+            });
+
+            if (el.boxAnexoAtual) el.boxAnexoAtual.style.display = 'none';
+            if (el.nomeAnexoAtual) el.nomeAnexoAtual.textContent = '';
+            alert('Anexo removido com sucesso!');
+            await carregarEscala();
+        } catch (err) {
+            alert('Erro ao remover anexo: ' + err.message);
+        }
+    }
+
+    function readFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+            reader.readAsDataURL(file);
+        });
     }
 
     function closeInspector() {

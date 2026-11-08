@@ -285,6 +285,42 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
             {
                 EnforceCltMax6Days(c.Id, allDates, folgasColab[c.Id], folgasPorDia, setor.MaxFolgasSimultaneas, request);
             }
+
+            // Passo F: Garantia Estrita da Regra 5x2 (Se folgou no Domingo, pega somente mais 1 na semana)
+            foreach (var week in weeks)
+            {
+                if (!week.IsFullWeek) continue;
+
+                foreach (var c in colabsSetor)
+                {
+                    var folgasNaSemana = week.Dates.Where(d => folgasColab[c.Id].Contains(d)).ToList();
+                    bool temDomingo = folgasNaSemana.Any(d => d.DayOfWeek == DayOfWeek.Sunday);
+
+                    // Se a semana tem folga de domingo, o teto de folgas úteis na semana é 1 (total da semana = 2)
+                    if (temDomingo && folgasNaSemana.Count > 2)
+                    {
+                        var folgasUteis = folgasNaSemana.Where(d => d.DayOfWeek != DayOfWeek.Sunday).ToList();
+                        while (folgasNaSemana.Count > 2 && folgasUteis.Any())
+                        {
+                            var folgaRemover = folgasUteis.Last();
+                            folgasColab[c.Id].Remove(folgaRemover);
+                            folgasPorDia[folgaRemover]--;
+                            folgasUteis.Remove(folgaRemover);
+                            folgasNaSemana.Remove(folgaRemover);
+                        }
+                    }
+                    else if (!temDomingo && folgasNaSemana.Count > 2)
+                    {
+                        while (folgasNaSemana.Count > 2)
+                        {
+                            var folgaRemover = folgasNaSemana.Last();
+                            folgasColab[c.Id].Remove(folgaRemover);
+                            folgasPorDia[folgaRemover]--;
+                            folgasNaSemana.Remove(folgaRemover);
+                        }
+                    }
+                }
+            }
         }
 
         // Geração dos Alertas de Desfalque

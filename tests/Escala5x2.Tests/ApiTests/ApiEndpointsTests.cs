@@ -336,6 +336,68 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task DeleteTurno_ComColaboradorVinculado_DeveRetornarBadRequestComMensagemAmigavel()
+    {
+        var setor = new Setor { Nome = "Caixa Loja", MaxFolgasSimultaneas = 1 };
+        var sResp = await _client.PostAsJsonAsync("/api/setores", setor);
+        var createdS = await sResp.Content.ReadFromJsonAsync<Setor>();
+
+        var turno = new Turno { Nome = "Turno Teste", Entrada = "08:00", Saida = "17:00", CargaHoraria = 8.0 };
+        var tResp = await _client.PostAsJsonAsync("/api/turnos", turno);
+        var createdT = await tResp.Content.ReadFromJsonAsync<Turno>();
+
+        var colab = new Colaborador { Nome = "Maria", SetorId = createdS!.Id, TurnoPadraoId = createdT!.Id };
+        await _client.PostAsJsonAsync("/api/colaboradores", colab);
+
+        // Tentativa de excluir turno vinculado
+        var delResp = await _client.DeleteAsync($"/api/turnos/{createdT.Id}");
+        Assert.Equal(HttpStatusCode.BadRequest, delResp.StatusCode);
+        var errContent = await delResp.Content.ReadAsStringAsync();
+        Assert.Contains("Não é possível excluir o turno pois existem", errContent);
+    }
+
+    [Fact]
+    public async Task AjustarDia_ComAfastamentoEDocumento_DevePersistirERetornarDocumento()
+    {
+        var setor = new Setor { Nome = "Geral", MaxFolgasSimultaneas = 2 };
+        var sResp = await _client.PostAsJsonAsync("/api/setores", setor);
+        var createdS = await sResp.Content.ReadFromJsonAsync<Setor>();
+
+        var colab = new Colaborador { Nome = "Carlos", SetorId = createdS!.Id };
+        var cResp = await _client.PostAsJsonAsync("/api/colaboradores", colab);
+        var createdC = await cResp.Content.ReadFromJsonAsync<Colaborador>();
+
+        // Gerar escala
+        var gResp = await _client.PostAsJsonAsync("/api/escala/gerar", new { Ano = 2026, Mes = 7 });
+        Assert.Equal(HttpStatusCode.OK, gResp.StatusCode);
+
+        // Download do documento e validação
+        var escalaDoc = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/7");
+        var primeiroDiaId = escalaDoc!.RootElement.GetProperty("dias")[0].GetProperty("id").GetInt32();
+
+        // Anexar documento simulado base64
+        string rawText = "Atestado Medico Simulado - 3 dias de repouso";
+        string fakeBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(rawText));
+
+        var ajusteResp = await _client.PostAsJsonAsync("/api/escala/ajustar-dia", new
+        {
+            EscalaDiaId = primeiroDiaId,
+            Tipo = "Afastamento",
+            MotivoAfastamento = "Atestado Médico",
+            DetalheAfastamento = "Gripe e repouso",
+            DocumentoNome = "atestado_carlos.txt",
+            DocumentoBase64 = fakeBase64
+        });
+        Assert.Equal(HttpStatusCode.OK, ajusteResp.StatusCode);
+
+        // Download do documento
+        var docResp = await _client.GetAsync($"/api/escala/documento/{primeiroDiaId}");
+        Assert.Equal(HttpStatusCode.OK, docResp.StatusCode);
+        var docContent = await docResp.Content.ReadAsStringAsync();
+        Assert.Equal(rawText, docContent);
+    }
+
+    [Fact]
     public async Task StaticFiles_ShouldServeCssStyles()
     {
         var response = await _client.GetAsync("/css/styles.css");
