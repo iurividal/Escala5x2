@@ -6,9 +6,13 @@ namespace Escala5x2.App.Data;
 
 public static class DatabaseInitializer
 {
-    public static void Initialize(string connectionString = "Data Source=escala.db")
+    public static void Initialize(string connectionString = "Data Source=escala.db;Foreign Keys=True;")
     {
-        using var connection = new SqliteConnection(connectionString);
+        var builder = new SqliteConnectionStringBuilder(connectionString)
+        {
+            ForeignKeys = true
+        };
+        using var connection = new SqliteConnection(builder.ConnectionString);
         connection.Open();
 
         using (var pragmaCmd = connection.CreateCommand())

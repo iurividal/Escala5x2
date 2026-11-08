@@ -3,9 +3,17 @@ using Escala5x2.App.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-                       ?? "Data Source=escala.db";
+                       ?? "Data Source=escala.db;Foreign Keys=True;";
 
 builder.Services.AddSingleton<IDbConnectionFactory>(new DbConnectionFactory(connectionString));
+builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
+builder.Services.AddScoped<IHorarioFuncionamentoRepository, HorarioFuncionamentoRepository>();
+builder.Services.AddScoped<ISetorRepository, SetorRepository>();
+builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
+builder.Services.AddScoped<IColaboradorRepository, ColaboradorRepository>();
+builder.Services.AddScoped<IFeriadoRepository, FeriadoRepository>();
+builder.Services.AddScoped<IFreelancerRepository, FreelancerRepository>();
+builder.Services.AddScoped<IEscalaRepository, EscalaRepository>();
 
 var app = builder.Build();
 

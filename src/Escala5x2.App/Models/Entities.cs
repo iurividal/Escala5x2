@@ -1,0 +1,94 @@
+namespace Escala5x2.App.Models;
+
+public class Empresa
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public string? Segmento { get; set; }
+    public string? Telefone { get; set; }
+    public string? LogoUrl { get; set; }
+}
+
+public class HorarioFuncionamento
+{
+    public int Id { get; set; }
+    public string TipoDia { get; set; } = string.Empty;
+    public string HoraAbertura { get; set; } = string.Empty;
+    public string HoraFechamento { get; set; } = string.Empty;
+}
+
+public class Setor
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public int MaxFolgasSimultaneas { get; set; } = 1;
+}
+
+public class Turno
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public string TipoDia { get; set; } = string.Empty;
+    public string Entrada { get; set; } = string.Empty;
+    public string Saida { get; set; } = string.Empty;
+    public int IntervaloMinutos { get; set; } = 60;
+    public double CargaHoraria { get; set; }
+}
+
+public class Colaborador
+{
+    public int Id { get; set; }
+    public int SetorId { get; set; }
+    public int? TurnoPadraoId { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public string? Matricula { get; set; }
+    public string? Telefone { get; set; }
+    public bool Ativo { get; set; } = true;
+
+    public string? SetorNome { get; set; }
+    public string? TurnoPadraoNome { get; set; }
+}
+
+public class Feriado
+{
+    public int Id { get; set; }
+    public string Data { get; set; } = string.Empty;
+    public string Descricao { get; set; } = string.Empty;
+    public bool AbreEstabelecimento { get; set; } = false;
+}
+
+public class Freelancer
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = string.Empty;
+    public string? Telefone { get; set; }
+    public int? SetorAptidaoId { get; set; }
+    public decimal ValorDiaria { get; set; } = 0.0m;
+
+    public string? SetorAptidaoNome { get; set; }
+}
+
+public class EscalaMes
+{
+    public int Id { get; set; }
+    public int Ano { get; set; }
+    public int Mes { get; set; }
+    public string DataCriacao { get; set; } = string.Empty;
+    public string Status { get; set; } = "Rascunho";
+}
+
+public class EscalaDia
+{
+    public int Id { get; set; }
+    public int EscalaMesId { get; set; }
+    public int ColaboradorId { get; set; }
+    public string Data { get; set; } = string.Empty;
+    public string Tipo { get; set; } = "Trabalho";
+    public int? TurnoId { get; set; }
+    public int? FreelancerId { get; set; }
+    public bool IsManualOverride { get; set; } = false;
+
+    public string? ColaboradorNome { get; set; }
+    public string? TurnoNome { get; set; }
+    public string? FreelancerNome { get; set; }
+}

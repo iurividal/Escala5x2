@@ -12,9 +12,13 @@ public class DbConnectionFactory : IDbConnectionFactory
 {
     private readonly string _connectionString;
 
-    public DbConnectionFactory(string connectionString = "Data Source=escala.db")
+    public DbConnectionFactory(string connectionString = "Data Source=escala.db;Foreign Keys=True;")
     {
-        _connectionString = connectionString;
+        var builder = new SqliteConnectionStringBuilder(connectionString)
+        {
+            ForeignKeys = true
+        };
+        _connectionString = builder.ConnectionString;
     }
 
     public IDbConnection CreateConnection()
