@@ -15,6 +15,18 @@ public class HorarioFuncionamento
     public string TipoDia { get; set; } = string.Empty;
     public string HoraAbertura { get; set; } = string.Empty;
     public string HoraFechamento { get; set; } = string.Empty;
+
+    public string HorarioAbertura
+    {
+        get => HoraAbertura;
+        set { if (string.IsNullOrWhiteSpace(HoraAbertura)) HoraAbertura = value; }
+    }
+
+    public string HorarioFechamento
+    {
+        get => HoraFechamento;
+        set { if (string.IsNullOrWhiteSpace(HoraFechamento)) HoraFechamento = value; }
+    }
 }
 
 public class Setor
@@ -33,6 +45,30 @@ public class Turno
     public string Saida { get; set; } = string.Empty;
     public int IntervaloMinutos { get; set; } = 60;
     public double CargaHoraria { get; set; }
+
+    public string HorarioInicio
+    {
+        get => Entrada;
+        set { if (string.IsNullOrWhiteSpace(Entrada)) Entrada = value; }
+    }
+
+    public string HorarioFim
+    {
+        get => Saida;
+        set { if (string.IsNullOrWhiteSpace(Saida)) Saida = value; }
+    }
+
+    public void RecalcularCargaHoraria()
+    {
+        if (TimeSpan.TryParse(Entrada, out var t1) && TimeSpan.TryParse(Saida, out var t2))
+        {
+            var diff = (t2 >= t1 ? t2 - t1 : (t2 + TimeSpan.FromHours(24)) - t1) - TimeSpan.FromMinutes(IntervaloMinutos);
+            if (diff.TotalHours > 0)
+            {
+                CargaHoraria = Math.Round(diff.TotalHours, 2);
+            }
+        }
+    }
 }
 
 public class Colaborador

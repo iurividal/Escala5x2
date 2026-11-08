@@ -65,7 +65,11 @@
     // DOM Element Selectors
     // =========================================================================
     const el = {
-        // Header
+        // Header & SaaS Sidebar
+        saasSidebar: document.getElementById('saasSidebar'),
+        btnToggleSidebar: document.getElementById('btnToggleSidebar'),
+        btnDrawerMobile: document.getElementById('btnDrawerMobile'),
+        currentPageTitle: document.getElementById('currentPageTitle'),
         headerEmpresaNome: document.getElementById('headerEmpresaNome'),
         headerEmpresaSegmento: document.getElementById('headerEmpresaSegmento'),
         selectMes: document.getElementById('selectMes'),
@@ -153,6 +157,9 @@
         turnoId: document.getElementById('turnoId'),
         turnoNome: document.getElementById('turnoNome'),
         turnoInicio: document.getElementById('turnoInicio'),
+        turnoAlmocoInicio: document.getElementById('turnoAlmocoInicio'),
+        turnoAlmocoFim: document.getElementById('turnoAlmocoFim'),
+        turnoIntervaloMinutos: document.getElementById('turnoIntervaloMinutos'),
         turnoFim: document.getElementById('turnoFim'),
         turnoCarga: document.getElementById('turnoCarga'),
         btnSalvarTurno: document.getElementById('btnSalvarTurno'),
@@ -212,6 +219,13 @@
     // =========================================================================
     // Tabs Navigation
     // =========================================================================
+    const TAB_TITLES = {
+        'tab-escala': 'Escala Mensal 5x2 (Tabela Periódica)',
+        'tab-colaboradores': 'Gestão de Colaboradores & Setores',
+        'tab-horarios': 'Turnos de Trabalho & Horários de Funcionamento',
+        'tab-freelancers': 'Banco de Talentos & Freelancers'
+    };
+
     function setupTabs() {
         el.tabsNav.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -222,8 +236,31 @@
                 const targetId = btn.getAttribute('data-tab');
                 const targetContent = document.getElementById(targetId);
                 if (targetContent) targetContent.classList.add('active');
+
+                if (el.currentPageTitle && TAB_TITLES[targetId]) {
+                    el.currentPageTitle.textContent = TAB_TITLES[targetId];
+                }
+
+                // If mobile drawer open, close it on selection
+                if (window.innerWidth < 768 && el.saasSidebar) {
+                    el.saasSidebar.classList.remove('mobile-open');
+                }
             });
         });
+
+        // Toggle Sidebar Drawer
+        if (el.btnToggleSidebar && el.saasSidebar) {
+            el.btnToggleSidebar.addEventListener('click', () => {
+                el.saasSidebar.classList.toggle('collapsed');
+            });
+        }
+
+        // Mobile Drawer Toggle
+        if (el.btnDrawerMobile && el.saasSidebar) {
+            el.btnDrawerMobile.addEventListener('click', () => {
+                el.saasSidebar.classList.toggle('mobile-open');
+            });
+        }
     }
 
     // =========================================================================
@@ -275,59 +312,71 @@
         }
     }
 
-    const DIAS_SEMANA_MAP = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+    const TIPO_DIA_LABELS = {
+        'DiasUteis': 'Dias Úteis (Segunda a Sexta)',
+        'Sabado': 'Sábado',
+        'Domingo': 'Domingo',
+        'Feriado': 'Feriados',
+        '0': 'Domingo',
+        '1': 'Segunda-feira',
+        '2': 'Terça-feira',
+        '3': 'Quarta-feira',
+        '4': 'Quinta-feira',
+        '5': 'Sexta-feira',
+        '6': 'Sábado'
+    };
 
     function renderHorariosTable(horarios) {
         el.tbodyHorarios.innerHTML = '';
-        if (horarios.length === 0) {
-            // Populate defaults if empty
-            for (let i = 0; i < 7; i++) {
-                horarios.push({
-                    id: 0,
-                    diaSemana: i,
-                    abre: true,
-                    horarioAbertura: '06:00',
-                    horarioFechamento: '22:00'
-                });
-            }
+        if (!horarios || horarios.length === 0) {
+            horarios = [
+                { id: 1, tipoDia: 'DiasUteis', horaAbertura: '08:00', horaFechamento: '18:00' },
+                { id: 2, tipoDia: 'Sabado', horaAbertura: '08:00', horaFechamento: '13:00' },
+                { id: 3, tipoDia: 'Domingo', horaAbertura: '08:00', horaFechamento: '12:00' }
+            ];
         }
-
-        horarios.sort((a, b) => a.diaSemana - b.diaSemana);
 
         horarios.forEach(h => {
             const tr = document.createElement('tr');
-            const diaNome = DIAS_SEMANA_MAP[h.diaSemana] || `Dia ${h.diaSemana}`;
+            const chave = h.tipoDia || (h.diaSemana !== undefined ? String(h.diaSemana) : 'DiasUteis');
+            const diaNome = TIPO_DIA_LABELS[chave] || h.tipoDia || 'Horário de Funcionamento';
+            const horaAbertura = h.horaAbertura || h.horarioAbertura || '08:00';
+            const horaFechamento = h.horaFechamento || h.horarioFechamento || '18:00';
+            const abre = h.abre !== undefined ? h.abre : true;
+
             tr.innerHTML = `
                 <td><strong>${diaNome}</strong></td>
                 <td>
-                    <input type="checkbox" id="hAbre_${h.diaSemana}" ${h.abre ? 'checked' : ''}>
+                    <input type="checkbox" id="hAbre_${h.id}" ${abre ? 'checked' : ''}>
                 </td>
                 <td>
-                    <input type="text" class="input-text" id="hAbreH_${h.diaSemana}" value="${h.horarioAbertura || '06:00'}" style="width: 100px;">
+                    <input type="time" class="input-text" id="hAbreH_${h.id}" value="${horaAbertura}" style="width: 120px;">
                 </td>
                 <td>
-                    <input type="text" class="input-text" id="hFechaH_${h.diaSemana}" value="${h.horarioFechamento || '22:00'}" style="width: 100px;">
+                    <input type="time" class="input-text" id="hFechaH_${h.id}" value="${horaFechamento}" style="width: 120px;">
                 </td>
                 <td style="text-align: right;">
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.salvarHorarioItem(${h.id}, ${h.diaSemana})">Salvar</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.salvarHorarioItem(${h.id}, '${h.tipoDia || chave}')">Salvar</button>
                 </td>
             `;
             el.tbodyHorarios.appendChild(tr);
         });
     }
 
-    window.salvarHorarioItem = async function (id, diaSemana) {
-        const abre = document.getElementById(`hAbre_${diaSemana}`).checked;
-        const horarioAbertura = document.getElementById(`hAbreH_${diaSemana}`).value;
-        const horarioFechamento = document.getElementById(`hFechaH_${diaSemana}`).value;
+    window.salvarHorarioItem = async function (id, tipoDia) {
+        const abre = document.getElementById(`hAbre_${id}`) ? document.getElementById(`hAbre_${id}`).checked : true;
+        const horaAbertura = document.getElementById(`hAbreH_${id}`).value;
+        const horaFechamento = document.getElementById(`hFechaH_${id}`).value;
 
         try {
             await apiRequest('/api/horarios', 'POST', {
                 id,
-                diaSemana,
-                abre,
-                horarioAbertura,
-                horarioFechamento
+                tipoDia,
+                horaAbertura,
+                horaFechamento,
+                horarioAbertura: horaAbertura,
+                horarioFechamento: horaFechamento,
+                abre
             });
             alert('Horário salvo com sucesso!');
             await loadHorarios();
@@ -406,16 +455,54 @@
         }
     }
 
+    function calcularCargaHorariaTurno() {
+        if (!el.turnoInicio || !el.turnoFim || !el.turnoCarga) return;
+        const entrada = el.turnoInicio.value;
+        const saida = el.turnoFim.value;
+        const almocoInicio = el.turnoAlmocoInicio ? el.turnoAlmocoInicio.value : '';
+        const almocoFim = el.turnoAlmocoFim ? el.turnoAlmocoFim.value : '';
+        let intervaloMin = parseInt(el.turnoIntervaloMinutos?.value, 10) || 0;
+
+        if (almocoInicio && almocoFim) {
+            const [ah1, am1] = almocoInicio.split(':').map(Number);
+            const [ah2, am2] = almocoFim.split(':').map(Number);
+            if (!isNaN(ah1) && !isNaN(am1) && !isNaN(ah2) && !isNaN(am2)) {
+                let diffAlmoco = (ah2 * 60 + am2) - (ah1 * 60 + am1);
+                if (diffAlmoco < 0) diffAlmoco += 24 * 60;
+                intervaloMin = diffAlmoco;
+                if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = intervaloMin;
+            }
+        }
+
+        if (entrada && saida) {
+            const [h1, m1] = entrada.split(':').map(Number);
+            const [h2, m2] = saida.split(':').map(Number);
+            if (!isNaN(h1) && !isNaN(m1) && !isNaN(h2) && !isNaN(m2)) {
+                let totalMin = (h2 * 60 + m2) - (h1 * 60 + m1);
+                if (totalMin < 0) totalMin += 24 * 60;
+                const liquidoMin = Math.max(0, totalMin - intervaloMin);
+                const cargaHoras = Math.round((liquidoMin / 60) * 100) / 100;
+                el.turnoCarga.value = cargaHoras.toFixed(2);
+            }
+        }
+    }
+
     function renderTurnosTable() {
         el.tbodyTurnos.innerHTML = '';
         state.turnos.forEach(t => {
             const tr = document.createElement('tr');
+            const entrada = t.entrada || t.horarioInicio || '-';
+            const saida = t.saida || t.horarioFim || '-';
+            const intervalo = t.intervaloMinutos ? `${t.intervaloMinutos} min` : 'Sem intervalo';
+            const carga = (t.cargaHoraria || 0).toFixed(2);
+
             tr.innerHTML = `
                 <td>${t.id}</td>
                 <td><strong>${t.nome}</strong></td>
-                <td>${t.horarioInicio}</td>
-                <td>${t.horarioFim}</td>
-                <td><span class="font-mono">${t.cargaHoraria.toFixed(2)}h</span></td>
+                <td><span class="font-mono">${entrada}</span></td>
+                <td><span class="font-mono">${saida}</span></td>
+                <td>${intervalo}</td>
+                <td><span class="font-mono" style="color: #10b981; font-weight: 700;">${carga}h</span></td>
                 <td style="text-align: right;">
                     <button class="btn btn-secondary btn-sm" onclick="window.editarTurno(${t.id})">Editar</button>
                     <button class="btn btn-outline-danger btn-sm" onclick="window.excluirTurno(${t.id})">Excluir</button>
@@ -426,7 +513,12 @@
     }
 
     function populateTurnosDropdowns() {
-        const opts = state.turnos.map(t => `<option value="${t.id}">${t.nome} (${t.cargaHoraria.toFixed(1)}h)</option>`).join('');
+        const opts = state.turnos.map(t => {
+            const entrada = t.entrada || t.horarioInicio || '';
+            const saida = t.saida || t.horarioFim || '';
+            const horarioInfo = entrada && saida ? ` (${entrada} - ${saida})` : '';
+            return `<option value="${t.id}">${t.nome}${horarioInfo} - ${(t.cargaHoraria || 0).toFixed(1)}h</option>`;
+        }).join('');
         el.colabTurnoId.innerHTML = '<option value="">Sem turno padrão</option>' + opts;
         el.inspSelectTurno.innerHTML = opts;
     }
@@ -436,9 +528,10 @@
         if (!t) return;
         el.turnoId.value = t.id;
         el.turnoNome.value = t.nome;
-        el.turnoInicio.value = t.horarioInicio;
-        el.turnoFim.value = t.horarioFim;
-        el.turnoCarga.value = t.cargaHoraria;
+        el.turnoInicio.value = t.entrada || t.horarioInicio || '08:00';
+        el.turnoFim.value = t.saida || t.horarioFim || '17:00';
+        if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = t.intervaloMinutos || 60;
+        calcularCargaHorariaTurno();
         el.btnSalvarTurno.textContent = 'Atualizar Turno';
         el.btnCancelarTurno.style.display = 'inline-flex';
     };
@@ -1169,20 +1262,31 @@
         el.btnCancelarSetor.addEventListener('click', resetSetorForm);
 
         // Turno Form
+        if (el.turnoInicio) el.turnoInicio.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoFim) el.turnoFim.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoAlmocoInicio) el.turnoAlmocoInicio.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoAlmocoFim) el.turnoAlmocoFim.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.addEventListener('input', calcularCargaHorariaTurno);
+
         el.formTurno.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = parseInt(el.turnoId.value, 10) || 0;
             const nome = el.turnoNome.value.trim();
             const inicio = el.turnoInicio.value.trim();
             const fim = el.turnoFim.value.trim();
-            const carga = parseFloat(el.turnoCarga.value) || 7.33;
+            const intervalo = parseInt(el.turnoIntervaloMinutos?.value, 10) || 0;
+            calcularCargaHorariaTurno();
+            const carga = parseFloat(el.turnoCarga.value) || 8.0;
 
             try {
                 await apiRequest('/api/turnos', 'POST', {
                     id,
                     nome,
+                    entrada: inicio,
+                    saida: fim,
                     horarioInicio: inicio,
                     horarioFim: fim,
+                    intervaloMinutos: intervalo,
                     cargaHoraria: carga
                 });
                 resetTurnoForm();
@@ -1291,9 +1395,12 @@
     function resetTurnoForm() {
         el.turnoId.value = '0';
         el.turnoNome.value = '';
-        el.turnoInicio.value = '06:00';
-        el.turnoFim.value = '14:20';
-        el.turnoCarga.value = '7.33';
+        el.turnoInicio.value = '08:00';
+        if (el.turnoAlmocoInicio) el.turnoAlmocoInicio.value = '12:00';
+        if (el.turnoAlmocoFim) el.turnoAlmocoFim.value = '13:00';
+        if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = '60';
+        el.turnoFim.value = '17:00';
+        calcularCargaHorariaTurno();
         el.btnSalvarTurno.textContent = 'Salvar Turno';
         el.btnCancelarTurno.style.display = 'none';
     }

@@ -90,6 +90,11 @@ public static class ApiEndpoints
 
         api.MapPost("/turnos", async (Turno turno, ITurnoRepository repo) =>
         {
+            if (turno.CargaHoraria <= 0)
+            {
+                turno.RecalcularCargaHoraria();
+            }
+
             if (turno.Id > 0)
             {
                 await repo.UpdateAsync(turno);
