@@ -300,11 +300,11 @@
             const data = await apiRequest('/api/empresa');
             state.empresa = data;
             if (data && data.nome) {
-                el.headerEmpresaNome.textContent = data.nome;
+                if (el.headerEmpresaNome) el.headerEmpresaNome.textContent = data.nome;
                 el.empresaNome.value = data.nome;
             }
             if (data && data.segmento) {
-                el.headerEmpresaSegmento.textContent = data.segmento;
+                if (el.headerEmpresaSegmento) el.headerEmpresaSegmento.textContent = data.segmento;
                 el.empresaSegmento.value = data.segmento;
             }
             if (data && data.telefone) {
