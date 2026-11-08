@@ -62,7 +62,7 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var content = await response.Content.ReadAsStringAsync();
-        Assert.Contains("EscaLab", content);
+        Assert.Contains("EscalaLab", content);
     }
 
     [Fact]
@@ -331,7 +331,7 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.GetAsync("/index.html");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var content = await response.Content.ReadAsStringAsync();
-        Assert.Contains("EscaLab", content);
+        Assert.Contains("EscalaLab", content);
         Assert.Contains("El<sup>26</sup>", content);
     }
 

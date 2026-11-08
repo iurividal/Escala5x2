@@ -1,4 +1,4 @@
-# EscaLab — Laboratório de Escalas & Turnos
+# EscalaLab — Laboratório de Escalas & Turnos
 
 Sistema portátil de gestão, automação e monitoramento visual de escalas de trabalho e turnos comerciais, com conformidade estrita às regras da Consolidação das Leis do Trabalho (**CLT**), teto de folgas simultâneas por setor, alocação de freelancers para cobertura e interface visual inspirada na **Tabela Periódica dos Elementos Químicos**.
 
