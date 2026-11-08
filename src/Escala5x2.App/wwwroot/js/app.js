@@ -1,0 +1,1335 @@
+/**
+ * Tabela Periódica das Escalas 5x2 - Frontend SPA
+ * Dynamic chemical scale grid, interactive cell inspector, CRUD and real-time alerts.
+ */
+
+(function () {
+    'use strict';
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+        empresa: null,
+        setores: [],
+        turnos: [],
+        colaboradores: [],
+        feriados: [],
+        freelancers: [],
+        escala: null,
+        selectedCell: null,
+        ano: new Date().getFullYear(),
+        mes: new Date().getMonth() + 1
+    };
+
+    const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const MONTHS = [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+
+    // =========================================================================
+    // API Utilities
+    // =========================================================================
+    async function apiRequest(url, method = 'GET', body = null) {
+        const options = {
+            method,
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            }
+        };
+        if (body !== null && method !== 'GET') {
+            options.body = JSON.stringify(body);
+        }
+
+        try {
+            const res = await fetch(url, options);
+            if (!res.ok) {
+                let errData;
+                try {
+                    errData = await res.json();
+                } catch {
+                    errData = { mensagem: `HTTP ${res.status}: ${res.statusText}` };
+                }
+                throw new Error(errData.mensagem || `Erro na requisição ${method} ${url}`);
+            }
+            return await res.json();
+        } catch (err) {
+            console.error(`[API Error] ${method} ${url}:`, err);
+            throw err;
+        }
+    }
+
+    // =========================================================================
+    // DOM Element Selectors
+    // =========================================================================
+    const el = {
+        // Header
+        headerEmpresaNome: document.getElementById('headerEmpresaNome'),
+        headerEmpresaSegmento: document.getElementById('headerEmpresaSegmento'),
+        selectMes: document.getElementById('selectMes'),
+        inputAno: document.getElementById('inputAno'),
+        btnCarregarEscala: document.getElementById('btnCarregarEscala'),
+        btnGerarEscala: document.getElementById('btnGerarEscala'),
+        btnImprimir: document.getElementById('btnImprimir'),
+
+        // Tabs
+        tabsNav: document.querySelectorAll('.tab-btn'),
+        tabContents: document.querySelectorAll('.tab-content'),
+
+        // Escala KPIs & Elements
+        printTitle: document.getElementById('printTitle'),
+        printSubtitle: document.getElementById('printSubtitle'),
+        kpiColabsAtivos: document.getElementById('kpiColabsAtivos'),
+        kpiColabsSubtext: document.getElementById('kpiColabsSubtext'),
+        kpiTetoSetores: document.getElementById('kpiTetoSetores'),
+        kpiFolgasDomingo: document.getElementById('kpiFolgasDomingo'),
+        kpiViolacoes: document.getElementById('kpiViolacoes'),
+        kpiViolacoesSubtext: document.getElementById('kpiViolacoesSubtext'),
+        alertsContainer: document.getElementById('alertsContainer'),
+        scaleGridContainer: document.getElementById('scaleGridContainer'),
+
+        // Inspector Modal
+        inspectorModal: document.getElementById('inspectorModal'),
+        btnCloseInspector: document.getElementById('btnCloseInspector'),
+        btnFecharInspector: document.getElementById('btnFecharInspector'),
+        inspDiaId: document.getElementById('inspDiaId'),
+        inspPreviewCell: document.getElementById('inspPreviewCell'),
+        inspDayNum: document.getElementById('inspDayNum'),
+        inspHours: document.getElementById('inspHours'),
+        inspSymbol: document.getElementById('inspSymbol'),
+        inspLabel: document.getElementById('inspLabel'),
+        inspColabNome: document.getElementById('inspColabNome'),
+        inspData: document.getElementById('inspData'),
+        inspDiaSemana: document.getElementById('inspDiaSemana'),
+        inspSetorNome: document.getElementById('inspSetorNome'),
+        inspTurnoNome: document.getElementById('inspTurnoNome'),
+        inspFreeAlocado: document.getElementById('inspFreeAlocado'),
+        inspValidationBox: document.getElementById('inspValidationBox'),
+        inspValidationTitle: document.getElementById('inspValidationTitle'),
+        inspValidationMsg: document.getElementById('inspValidationMsg'),
+        groupInspTurno: document.getElementById('groupInspTurno'),
+        inspSelectTurno: document.getElementById('inspSelectTurno'),
+        inspSelectFreelancer: document.getElementById('inspSelectFreelancer'),
+        btnAlocarFree: document.getElementById('btnAlocarFree'),
+        btnDesalocarFree: document.getElementById('btnDesalocarFree'),
+        btnSetTr: document.getElementById('btnSetTr'),
+        btnSetFo: document.getElementById('btnSetFo'),
+        btnSetDm: document.getElementById('btnSetDm'),
+        btnSetFe: document.getElementById('btnSetFe'),
+
+        // CRUD Forms & Tables
+        // Setores
+        formSetor: document.getElementById('formSetor'),
+        setorId: document.getElementById('setorId'),
+        setorNome: document.getElementById('setorNome'),
+        setorMaxFolgas: document.getElementById('setorMaxFolgas'),
+        btnSalvarSetor: document.getElementById('btnSalvarSetor'),
+        btnCancelarSetor: document.getElementById('btnCancelarSetor'),
+        tbodySetores: document.getElementById('tbodySetores'),
+
+        // Colaboradores
+        formColaborador: document.getElementById('formColaborador'),
+        colabId: document.getElementById('colabId'),
+        colabNome: document.getElementById('colabNome'),
+        colabMatricula: document.getElementById('colabMatricula'),
+        colabSetorId: document.getElementById('colabSetorId'),
+        colabTurnoId: document.getElementById('colabTurnoId'),
+        colabAtivo: document.getElementById('colabAtivo'),
+        btnSalvarColab: document.getElementById('btnSalvarColab'),
+        btnCancelarColab: document.getElementById('btnCancelarColab'),
+        tbodyColaboradores: document.getElementById('tbodyColaboradores'),
+
+        // Empresa & Horários
+        formEmpresa: document.getElementById('formEmpresa'),
+        empresaNome: document.getElementById('empresaNome'),
+        empresaSegmento: document.getElementById('empresaSegmento'),
+        empresaTelefone: document.getElementById('empresaTelefone'),
+        tbodyHorarios: document.getElementById('tbodyHorarios'),
+
+        // Turnos
+        formTurno: document.getElementById('formTurno'),
+        turnoId: document.getElementById('turnoId'),
+        turnoNome: document.getElementById('turnoNome'),
+        turnoInicio: document.getElementById('turnoInicio'),
+        turnoFim: document.getElementById('turnoFim'),
+        turnoCarga: document.getElementById('turnoCarga'),
+        btnSalvarTurno: document.getElementById('btnSalvarTurno'),
+        btnCancelarTurno: document.getElementById('btnCancelarTurno'),
+        tbodyTurnos: document.getElementById('tbodyTurnos'),
+
+        // Feriados
+        formFeriado: document.getElementById('formFeriado'),
+        feriadoId: document.getElementById('feriadoId'),
+        feriadoData: document.getElementById('feriadoData'),
+        feriadoDescricao: document.getElementById('feriadoDescricao'),
+        feriadoAbre: document.getElementById('feriadoAbre'),
+        btnSalvarFeriado: document.getElementById('btnSalvarFeriado'),
+        btnCancelarFeriado: document.getElementById('btnCancelarFeriado'),
+        tbodyFeriados: document.getElementById('tbodyFeriados'),
+
+        // Freelancers
+        formFreelancer: document.getElementById('formFreelancer'),
+        freeId: document.getElementById('freeId'),
+        freeNome: document.getElementById('freeNome'),
+        freeTelefone: document.getElementById('freeTelefone'),
+        freeValorDiaria: document.getElementById('freeValorDiaria'),
+        freeSetorId: document.getElementById('freeSetorId'),
+        freeObservacoes: document.getElementById('freeObservacoes'),
+        btnSalvarFree: document.getElementById('btnSalvarFree'),
+        btnCancelarFree: document.getElementById('btnCancelarFree'),
+        tbodyFreelancers: document.getElementById('tbodyFreelancers')
+    };
+
+    // =========================================================================
+    // Initialization & Data Loading
+    // =========================================================================
+    async function init() {
+        setupTabs();
+        setupControls();
+        setupModals();
+        setupForms();
+
+        // Default to current month/year
+        el.selectMes.value = String(state.mes);
+        el.inputAno.value = String(state.ano);
+
+        await Promise.all([
+            loadEmpresa(),
+            loadHorarios(),
+            loadSetores(),
+            loadTurnos(),
+            loadColaboradores(),
+            loadFeriados(),
+            loadFreelancers()
+        ]);
+
+        // Attempt to load current month scale
+        await carregarEscala();
+    }
+
+    // =========================================================================
+    // Tabs Navigation
+    // =========================================================================
+    function setupTabs() {
+        el.tabsNav.forEach(btn => {
+            btn.addEventListener('click', () => {
+                el.tabsNav.forEach(b => b.classList.remove('active'));
+                el.tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                const targetId = btn.getAttribute('data-tab');
+                const targetContent = document.getElementById(targetId);
+                if (targetContent) targetContent.classList.add('active');
+            });
+        });
+    }
+
+    // =========================================================================
+    // Header Controls
+    // =========================================================================
+    function setupControls() {
+        el.selectMes.addEventListener('change', () => {
+            state.mes = parseInt(el.selectMes.value, 10);
+        });
+
+        el.inputAno.addEventListener('change', () => {
+            state.ano = parseInt(el.inputAno.value, 10) || new Date().getFullYear();
+        });
+
+        el.btnCarregarEscala.addEventListener('click', carregarEscala);
+        el.btnGerarEscala.addEventListener('click', gerarEscala);
+        el.btnImprimir.addEventListener('click', () => window.print());
+    }
+
+    // =========================================================================
+    // Empresa & Horários Functions
+    // =========================================================================
+    async function loadEmpresa() {
+        try {
+            const data = await apiRequest('/api/empresa');
+            state.empresa = data;
+            if (data && data.nome) {
+                el.headerEmpresaNome.textContent = data.nome;
+                el.empresaNome.value = data.nome;
+            }
+            if (data && data.segmento) {
+                el.headerEmpresaSegmento.textContent = data.segmento;
+                el.empresaSegmento.value = data.segmento;
+            }
+            if (data && data.telefone) {
+                el.empresaTelefone.value = data.telefone;
+            }
+        } catch (err) {
+            console.error('Falha ao carregar empresa:', err);
+        }
+    }
+
+    async function loadHorarios() {
+        try {
+            const data = await apiRequest('/api/horarios');
+            renderHorariosTable(data || []);
+        } catch (err) {
+            console.error('Falha ao carregar horários:', err);
+        }
+    }
+
+    const DIAS_SEMANA_MAP = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+    function renderHorariosTable(horarios) {
+        el.tbodyHorarios.innerHTML = '';
+        if (horarios.length === 0) {
+            // Populate defaults if empty
+            for (let i = 0; i < 7; i++) {
+                horarios.push({
+                    id: 0,
+                    diaSemana: i,
+                    abre: true,
+                    horarioAbertura: '06:00',
+                    horarioFechamento: '22:00'
+                });
+            }
+        }
+
+        horarios.sort((a, b) => a.diaSemana - b.diaSemana);
+
+        horarios.forEach(h => {
+            const tr = document.createElement('tr');
+            const diaNome = DIAS_SEMANA_MAP[h.diaSemana] || `Dia ${h.diaSemana}`;
+            tr.innerHTML = `
+                <td><strong>${diaNome}</strong></td>
+                <td>
+                    <input type="checkbox" id="hAbre_${h.diaSemana}" ${h.abre ? 'checked' : ''}>
+                </td>
+                <td>
+                    <input type="text" class="input-text" id="hAbreH_${h.diaSemana}" value="${h.horarioAbertura || '06:00'}" style="width: 100px;">
+                </td>
+                <td>
+                    <input type="text" class="input-text" id="hFechaH_${h.diaSemana}" value="${h.horarioFechamento || '22:00'}" style="width: 100px;">
+                </td>
+                <td style="text-align: right;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="window.salvarHorarioItem(${h.id}, ${h.diaSemana})">Salvar</button>
+                </td>
+            `;
+            el.tbodyHorarios.appendChild(tr);
+        });
+    }
+
+    window.salvarHorarioItem = async function (id, diaSemana) {
+        const abre = document.getElementById(`hAbre_${diaSemana}`).checked;
+        const horarioAbertura = document.getElementById(`hAbreH_${diaSemana}`).value;
+        const horarioFechamento = document.getElementById(`hFechaH_${diaSemana}`).value;
+
+        try {
+            await apiRequest('/api/horarios', 'POST', {
+                id,
+                diaSemana,
+                abre,
+                horarioAbertura,
+                horarioFechamento
+            });
+            alert('Horário salvo com sucesso!');
+            await loadHorarios();
+        } catch (err) {
+            alert('Erro ao salvar horário: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Setores CRUD
+    // =========================================================================
+    async function loadSetores() {
+        try {
+            state.setores = await apiRequest('/api/setores') || [];
+            renderSetoresTable();
+            populateSetoresDropdowns();
+            el.kpiTetoSetores.textContent = state.setores.length;
+        } catch (err) {
+            console.error('Falha ao carregar setores:', err);
+        }
+    }
+
+    function renderSetoresTable() {
+        el.tbodySetores.innerHTML = '';
+        state.setores.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${s.id}</td>
+                <td><strong>${s.nome}</strong></td>
+                <td><span class="sector-badge font-mono">Máx: ${s.maxFolgasSimultaneas}</span></td>
+                <td style="text-align: right;">
+                    <button class="btn btn-secondary btn-sm" onclick="window.editarSetor(${s.id})">Editar</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="window.excluirSetor(${s.id})">Excluir</button>
+                </td>
+            `;
+            el.tbodySetores.appendChild(tr);
+        });
+    }
+
+    function populateSetoresDropdowns() {
+        const opts = state.setores.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+        el.colabSetorId.innerHTML = '<option value="">Selecione um setor...</option>' + opts;
+        el.freeSetorId.innerHTML = '<option value="">Todos / Sem restrição</option>' + opts;
+    }
+
+    window.editarSetor = function (id) {
+        const s = state.setores.find(x => x.id === id);
+        if (!s) return;
+        el.setorId.value = s.id;
+        el.setorNome.value = s.nome;
+        el.setorMaxFolgas.value = s.maxFolgasSimultaneas;
+        el.btnSalvarSetor.textContent = 'Atualizar Setor';
+        el.btnCancelarSetor.style.display = 'inline-flex';
+    };
+
+    window.excluirSetor = async function (id) {
+        if (!confirm('Deseja realmente excluir este setor?')) return;
+        try {
+            await apiRequest(`/api/setores/${id}`, 'DELETE');
+            await loadSetores();
+        } catch (err) {
+            alert('Erro ao excluir setor: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Turnos CRUD
+    // =========================================================================
+    async function loadTurnos() {
+        try {
+            state.turnos = await apiRequest('/api/turnos') || [];
+            renderTurnosTable();
+            populateTurnosDropdowns();
+        } catch (err) {
+            console.error('Falha ao carregar turnos:', err);
+        }
+    }
+
+    function renderTurnosTable() {
+        el.tbodyTurnos.innerHTML = '';
+        state.turnos.forEach(t => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${t.id}</td>
+                <td><strong>${t.nome}</strong></td>
+                <td>${t.horarioInicio}</td>
+                <td>${t.horarioFim}</td>
+                <td><span class="font-mono">${t.cargaHoraria.toFixed(2)}h</span></td>
+                <td style="text-align: right;">
+                    <button class="btn btn-secondary btn-sm" onclick="window.editarTurno(${t.id})">Editar</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="window.excluirTurno(${t.id})">Excluir</button>
+                </td>
+            `;
+            el.tbodyTurnos.appendChild(tr);
+        });
+    }
+
+    function populateTurnosDropdowns() {
+        const opts = state.turnos.map(t => `<option value="${t.id}">${t.nome} (${t.cargaHoraria.toFixed(1)}h)</option>`).join('');
+        el.colabTurnoId.innerHTML = '<option value="">Sem turno padrão</option>' + opts;
+        el.inspSelectTurno.innerHTML = opts;
+    }
+
+    window.editarTurno = function (id) {
+        const t = state.turnos.find(x => x.id === id);
+        if (!t) return;
+        el.turnoId.value = t.id;
+        el.turnoNome.value = t.nome;
+        el.turnoInicio.value = t.horarioInicio;
+        el.turnoFim.value = t.horarioFim;
+        el.turnoCarga.value = t.cargaHoraria;
+        el.btnSalvarTurno.textContent = 'Atualizar Turno';
+        el.btnCancelarTurno.style.display = 'inline-flex';
+    };
+
+    window.excluirTurno = async function (id) {
+        if (!confirm('Deseja realmente excluir este turno?')) return;
+        try {
+            await apiRequest(`/api/turnos/${id}`, 'DELETE');
+            await loadTurnos();
+        } catch (err) {
+            alert('Erro ao excluir turno: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Colaboradores CRUD
+    // =========================================================================
+    async function loadColaboradores() {
+        try {
+            state.colaboradores = await apiRequest('/api/colaboradores') || [];
+            renderColaboradoresTable();
+            const ativos = state.colaboradores.filter(c => c.ativo).length;
+            el.kpiColabsAtivos.textContent = ativos;
+            el.kpiColabsSubtext = `${ativos} de ${state.colaboradores.length} ativos`;
+        } catch (err) {
+            console.error('Falha ao carregar colaboradores:', err);
+        }
+    }
+
+    function renderColaboradoresTable() {
+        el.tbodyColaboradores.innerHTML = '';
+        state.colaboradores.forEach(c => {
+            const setor = state.setores.find(s => s.id === c.setorId);
+            const turno = state.turnos.find(t => t.id === c.turnoPadraoId);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${c.id}</td>
+                <td><strong>${c.nome}</strong></td>
+                <td><span class="font-mono text-muted">${c.matricula || '-'}</span></td>
+                <td>${setor ? setor.nome : `Setor #${c.setorId}`}</td>
+                <td>${turno ? turno.nome : '-'}</td>
+                <td>
+                    <span class="legend-chip ${c.ativo ? 'chip-tr' : 'chip-fe'}" style="width: auto; padding: 2px 6px;">
+                        ${c.ativo ? 'Ativo' : 'Inativo'}
+                    </span>
+                </td>
+                <td style="text-align: right;">
+                    <button class="btn btn-secondary btn-sm" onclick="window.editarColaborador(${c.id})">Editar</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="window.excluirColaborador(${c.id})">Excluir</button>
+                </td>
+            `;
+            el.tbodyColaboradores.appendChild(tr);
+        });
+    }
+
+    window.editarColaborador = function (id) {
+        const c = state.colaboradores.find(x => x.id === id);
+        if (!c) return;
+        el.colabId.value = c.id;
+        el.colabNome.value = c.nome;
+        el.colabMatricula.value = c.matricula || '';
+        el.colabSetorId.value = c.setorId;
+        el.colabTurnoId.value = c.turnoPadraoId || '';
+        el.colabAtivo.checked = c.ativo;
+        el.btnSalvarColab.textContent = 'Atualizar Colaborador';
+        el.btnCancelarColab.style.display = 'inline-flex';
+    };
+
+    window.excluirColaborador = async function (id) {
+        if (!confirm('Deseja realmente excluir este colaborador?')) return;
+        try {
+            await apiRequest(`/api/colaboradores/${id}`, 'DELETE');
+            await loadColaboradores();
+        } catch (err) {
+            alert('Erro ao excluir colaborador: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Feriados CRUD
+    // =========================================================================
+    async function loadFeriados() {
+        try {
+            state.feriados = await apiRequest('/api/feriados') || [];
+            renderFeriadosTable();
+        } catch (err) {
+            console.error('Falha ao carregar feriados:', err);
+        }
+    }
+
+    function renderFeriadosTable() {
+        el.tbodyFeriados.innerHTML = '';
+        state.feriados.forEach(f => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${f.id}</td>
+                <td><span class="font-mono">${f.data}</span></td>
+                <td><strong>${f.descricao}</strong></td>
+                <td>${f.abreEstabelecimento ? '<span style="color: #34d399;">Sim (Aberto)</span>' : '<span style="color: #f87171;">Não (Fechado)</span>'}</td>
+                <td style="text-align: right;">
+                    <button class="btn btn-outline-danger btn-sm" onclick="window.excluirFeriado(${f.id})">Excluir</button>
+                </td>
+            `;
+            el.tbodyFeriados.appendChild(tr);
+        });
+    }
+
+    window.excluirFeriado = async function (id) {
+        if (!confirm('Deseja excluir este feriado?')) return;
+        try {
+            await apiRequest(`/api/feriados/${id}`, 'DELETE');
+            await loadFeriados();
+        } catch (err) {
+            alert('Erro ao excluir feriado: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Freelancers CRUD
+    // =========================================================================
+    async function loadFreelancers() {
+        try {
+            state.freelancers = await apiRequest('/api/freelancers') || [];
+            renderFreelancersTable();
+            populateFreelancersSelect();
+        } catch (err) {
+            console.error('Falha ao carregar freelancers:', err);
+        }
+    }
+
+    function renderFreelancersTable() {
+        el.tbodyFreelancers.innerHTML = '';
+        state.freelancers.forEach(f => {
+            const setor = state.setores.find(s => s.id === f.setorId);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${f.id}</td>
+                <td><strong>${f.nome}</strong></td>
+                <td>${f.telefone || '-'}</td>
+                <td><span class="font-mono">R$ ${f.valorDiaria.toFixed(2)}</span></td>
+                <td>${setor ? setor.nome : 'Geral / Qualquer'}</td>
+                <td><span class="text-muted">${f.observacoes || '-'}</span></td>
+                <td style="text-align: right;">
+                    <button class="btn btn-secondary btn-sm" onclick="window.editarFreelancer(${f.id})">Editar</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="window.excluirFreelancer(${f.id})">Excluir</button>
+                </td>
+            `;
+            el.tbodyFreelancers.appendChild(tr);
+        });
+    }
+
+    function populateFreelancersSelect() {
+        let opts = '<option value="">Nenhum freelancer</option>';
+        state.freelancers.forEach(f => {
+            const setor = state.setores.find(s => s.id === f.setorId);
+            const setorLabel = setor ? ` - ${setor.nome}` : '';
+            opts += `<option value="${f.id}">${f.nome} (R$ ${f.valorDiaria.toFixed(0)}${setorLabel})</option>`;
+        });
+        el.inspSelectFreelancer.innerHTML = opts;
+    }
+
+    window.editarFreelancer = function (id) {
+        const f = state.freelancers.find(x => x.id === id);
+        if (!f) return;
+        el.freeId.value = f.id;
+        el.freeNome.value = f.nome;
+        el.freeTelefone.value = f.telefone || '';
+        el.freeValorDiaria.value = f.valorDiaria;
+        el.freeSetorId.value = f.setorId || '';
+        el.freeObservacoes.value = f.observacoes || '';
+        el.btnSalvarFree.textContent = 'Atualizar Freelancer';
+        el.btnCancelarFree.style.display = 'inline-flex';
+    };
+
+    window.excluirFreelancer = async function (id) {
+        if (!confirm('Deseja excluir este freelancer?')) return;
+        try {
+            await apiRequest(`/api/freelancers/${id}`, 'DELETE');
+            await loadFreelancers();
+        } catch (err) {
+            alert('Erro ao excluir freelancer: ' + err.message);
+        }
+    };
+
+    // =========================================================================
+    // Scale Generation & Fetching
+    // =========================================================================
+    async function carregarEscala() {
+        const ano = parseInt(el.inputAno.value, 10);
+        const mes = parseInt(el.selectMes.value, 10);
+        state.ano = ano;
+        state.mes = mes;
+
+        updatePrintHeader();
+
+        try {
+            const data = await apiRequest(`/api/escala/${ano}/${mes}`);
+            state.escala = data;
+            renderScaleGrid(data);
+        } catch (err) {
+            console.warn('Escala ainda não gerada para este mês:', err);
+            state.escala = null;
+            el.scaleGridContainer.innerHTML = `
+                <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: 8px; border: 1px dashed var(--border-color);">
+                    Nenhuma escala encontrada para <strong>${MONTHS[mes - 1]}/${ano}</strong>.
+                    <div style="margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="window.triggerGerarEscala()">
+                            Gerar Escala Automaticamente
+                        </button>
+                    </div>
+                </div>
+            `;
+            resetKPIs();
+        }
+    }
+
+    async function gerarEscala() {
+        const ano = parseInt(el.inputAno.value, 10);
+        const mes = parseInt(el.selectMes.value, 10);
+        state.ano = ano;
+        state.mes = mes;
+
+        updatePrintHeader();
+
+        el.btnGerarEscala.disabled = true;
+        el.btnGerarEscala.innerHTML = 'Calculando 5x2...';
+
+        try {
+            const data = await apiRequest('/api/escala/gerar', 'POST', { ano, mes });
+            state.escala = data;
+            renderScaleGrid(data);
+        } catch (err) {
+            alert('Falha ao gerar escala: ' + err.message);
+        } finally {
+            el.btnGerarEscala.disabled = false;
+            el.btnGerarEscala.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Gerar Escala
+            `;
+        }
+    }
+
+    window.triggerGerarEscala = gerarEscala;
+
+    function updatePrintHeader() {
+        const empresaNome = state.empresa?.nome || 'Padaria Central';
+        const mesNome = MONTHS[state.mes - 1];
+        el.printTitle.textContent = `Escala Mensal 5x2 - Tabela Periódica`;
+        el.printSubtitle.textContent = `Empresa: ${empresaNome} | Competência: ${mesNome}/${state.ano} | Emitido em: ${new Date().toLocaleDateString('pt-BR')}`;
+    }
+
+    function resetKPIs() {
+        el.kpiFolgasDomingo.textContent = '0';
+        el.kpiViolacoes.textContent = '0';
+        el.kpiViolacoesSubtext.textContent = '0 alertas pendentes';
+        el.alertsContainer.innerHTML = '';
+    }
+
+    // =========================================================================
+    // Periodic Table Scale Grid Rendering
+    // =========================================================================
+    function renderScaleGrid(scaleData) {
+        if (!scaleData || !scaleData.setores || scaleData.setores.length === 0) {
+            el.scaleGridContainer.innerHTML = `
+                <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: 8px;">
+                    Nenhum colaborador ou setor alocado para este mês. Cadastre colaboradores na aba "Colaboradores & Setores".
+                </div>
+            `;
+            resetKPIs();
+            return;
+        }
+
+        const diasNoMes = new Date(state.ano, state.mes, 0).getDate();
+        const diasMesArray = [];
+        for (let d = 1; d <= diasNoMes; d++) {
+            const dateObj = new Date(state.ano, state.mes - 1, d);
+            diasMesArray.push({
+                dia: d,
+                dataStr: `${state.ano}-${String(state.mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                diaSemana: dateObj.getDay(),
+                diaSemanaNome: WEEKDAYS[dateObj.getDay()],
+                isSunday: dateObj.getDay() === 0
+            });
+        }
+
+        // Render Alerts
+        renderAlerts(scaleData.alertas || []);
+
+        // Compute Global KPIs
+        let totalDomingosFolga = 0;
+        let totalColabsAtivos = 0;
+
+        scaleData.setores.forEach(setor => {
+            totalColabsAtivos += (setor.colaboradores || []).length;
+            (setor.colaboradores || []).forEach(colab => {
+                totalDomingosFolga += colab.domingosFolga || 0;
+            });
+        });
+
+        el.kpiColabsAtivos.textContent = totalColabsAtivos;
+        el.kpiFolgasDomingo.textContent = totalDomingosFolga;
+
+        const violacoesCount = (scaleData.alertas || []).length;
+        el.kpiViolacoes.textContent = violacoesCount;
+        el.kpiViolacoesSubtext.textContent = violacoesCount === 0
+            ? '0 alertas pendentes'
+            : `${violacoesCount} desfalque(s) detectado(s)`;
+
+        // Build HTML for Sectors
+        let html = '';
+
+        scaleData.setores.forEach(setor => {
+            html += `
+                <div class="scale-sector-block">
+                    <div class="sector-header">
+                        <div class="sector-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                            ${setor.setorNome}
+                            <span class="sector-badge">Teto de Folgas: ${setor.maxFolgasSimultaneas}</span>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.8rem;">
+                            ${setor.colaboradores ? setor.colaboradores.length : 0} Colaborador(es)
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="scale-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-colab">Colaborador</th>
+                                    <th class="col-totals">Totais</th>
+                                    ${diasMesArray.map(d => `
+                                        <th class="${d.isSunday ? 'is-sunday' : ''}">
+                                            <span class="th-day">${String(d.dia).padStart(2, '0')}</span>
+                                            <span class="th-weekday">${d.diaSemanaNome}</span>
+                                        </th>
+                                    `).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            // Rows for each collaborator in sector
+            (setor.colaboradores || []).forEach(colab => {
+                const diasMap = {};
+                (colab.dias || []).forEach(d => {
+                    diasMap[d.data] = d;
+                });
+
+                html += `
+                    <tr>
+                        <td class="cell-colab">
+                            <div class="colab-name" title="${colab.colaboradorNome}">${colab.colaboradorNome}</div>
+                            <div class="colab-sub">${colab.matricula ? 'Mat: ' + colab.matricula : 'ID: ' + colab.colaboradorId}</div>
+                        </td>
+                        <td class="cell-totals">
+                            <div><strong>${colab.totalFolgas}F</strong> | <span style="color: #c084fc;">${colab.domingosFolga}D</span></div>
+                            <div class="text-muted">${(colab.totalHoras || 0).toFixed(0)}h</div>
+                        </td>
+                `;
+
+                // Render each chemical element day cell
+                diasMesArray.forEach(d => {
+                    const diaDto = diasMap[d.dataStr];
+                    if (diaDto) {
+                        html += `<td>${renderElementCell(diaDto, d)}</td>`;
+                    } else {
+                        html += `<td><div class="elem-cell text-muted" style="opacity: 0.3;">-</div></td>`;
+                    }
+                });
+
+                html += `</tr>`;
+            });
+
+            // Sector Summary Row (Σ Folgas vs Max Teto)
+            html += `
+                <tr class="row-summary">
+                    <td class="cell-colab">
+                        Σ Folgas (Teto: ${setor.maxFolgasSimultaneas})
+                    </td>
+                    <td>-</td>
+            `;
+
+            diasMesArray.forEach(d => {
+                let folgasCount = 0;
+                (setor.colaboradores || []).forEach(colab => {
+                    const diaDto = (colab.dias || []).find(x => x.data === d.dataStr);
+                    if (diaDto && (diaDto.sigla === 'Fo' || diaDto.sigla === 'Dm')) {
+                        folgasCount++;
+                    }
+                });
+
+                const isExceeded = folgasCount > setor.maxFolgasSimultaneas;
+                const badgeClass = isExceeded ? 'summary-alert' : 'summary-normal';
+
+                html += `
+                    <td>
+                        <span class="summary-badge ${badgeClass}" title="Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})">
+                            ${folgasCount > setor.maxFolgasSimultaneas ? '⚠️ ' : ''}${folgasCount}/${setor.maxFolgasSimultaneas}
+                        </span>
+                    </td>
+                `;
+            });
+
+            html += `
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            `;
+        });
+
+        el.scaleGridContainer.innerHTML = html;
+
+        // Attach Click Handlers to Chemical Element Cells
+        attachCellClickHandlers();
+    }
+
+    // =========================================================================
+    // Chemical Element Cell Generator
+    // =========================================================================
+    function renderElementCell(diaDto, diaMeta) {
+        let siglaClass = 'elem-tr';
+        let sigla = diaDto.sigla || 'Tr';
+        let label = 'TRABALHO';
+        let hoursFormatted = (diaDto.horas || 0) > 0 ? `${diaDto.horas.toFixed(1)}h` : '0h';
+
+        if (sigla === 'Fo') {
+            siglaClass = 'elem-fo';
+            label = 'FOLGA';
+        } else if (sigla === 'Dm') {
+            siglaClass = 'elem-dm';
+            label = 'DOMINGO';
+        } else if (sigla === 'Fe') {
+            siglaClass = 'elem-fe';
+            label = 'FERIADO';
+        }
+
+        const freeBadge = diaDto.freelancerId
+            ? `<span class="elem-badge-free" title="Freelancer: ${diaDto.freelancerNome || 'Alocado'}">★ Free</span>`
+            : '';
+
+        const overrideDot = diaDto.isManualOverride
+            ? `<span class="elem-override-dot" title="Ajuste manual realizado"></span>`
+            : '';
+
+        return `
+            <div class="elem-cell ${siglaClass}" 
+                 data-dia-id="${diaDto.id}" 
+                 data-sigla="${sigla}"
+                 data-horas="${hoursFormatted}"
+                 data-label="${label}"
+                 data-colab="${diaDto.colaboradorNome}"
+                 data-data="${diaDto.data}"
+                 data-dia-semana="${diaMeta.diaSemanaNome}"
+                 data-dia-num="${String(diaMeta.dia).padStart(2, '0')}"
+                 data-setor="${diaDto.setorNome || ''}"
+                 data-turno="${diaDto.turnoNome || 'Padrão'}"
+                 data-turno-id="${diaDto.turnoId || ''}"
+                 data-free-id="${diaDto.freelancerId || ''}"
+                 data-free-nome="${diaDto.freelancerNome || ''}"
+                 data-override="${diaDto.isManualOverride}">
+                ${freeBadge}
+                ${overrideDot}
+                <div class="elem-top">
+                    <span class="elem-day-num">${String(diaMeta.dia).padStart(2, '0')}</span>
+                    <span class="elem-hours">${hoursFormatted}</span>
+                </div>
+                <div class="elem-symbol">${sigla}</div>
+                <div class="elem-bottom">
+                    <span class="elem-label">${label}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    // =========================================================================
+    // Alerts Banner
+    // =========================================================================
+    function renderAlerts(alertas) {
+        el.alertsContainer.innerHTML = '';
+        if (!alertas || alertas.length === 0) {
+            el.alertsContainer.innerHTML = `
+                <div class="alert-banner alert-success">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        <strong>Conformidade Total:</strong> Nenhum desfalque operacional ou violação do teto de folgas detectado.
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        alertas.forEach(a => {
+            const div = document.createElement('div');
+            div.className = 'alert-banner alert-warning';
+            div.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <div>
+                        <strong>Desfalque em ${a.data} (${a.setorNome}):</strong> ${a.mensagem}
+                    </div>
+                </div>
+                <div class="alert-actions">
+                    <button class="btn btn-primary btn-sm" onclick="window.abrirAlocacaoDesfalque('${a.data}', ${a.setorId})">
+                        Alocar Freelancer
+                    </button>
+                </div>
+            `;
+            el.alertsContainer.appendChild(div);
+        });
+    }
+
+    window.abrirAlocacaoDesfalque = function (dataStr, setorId) {
+        if (!state.escala || !state.escala.dias) return;
+        // Find first day cell matching this date and sector
+        const targetDia = state.escala.dias.find(d => d.data === dataStr && d.setorId === setorId);
+        if (targetDia) {
+            const cellElem = document.querySelector(`.elem-cell[data-dia-id="${targetDia.id}"]`);
+            if (cellElem) {
+                cellElem.click();
+            }
+        }
+    };
+
+    // =========================================================================
+    // Inspector Modal
+    // =========================================================================
+    function setupModals() {
+        el.btnCloseInspector.addEventListener('click', closeInspector);
+        el.btnFecharInspector.addEventListener('click', closeInspector);
+
+        el.inspectorModal.addEventListener('click', (e) => {
+            if (e.target === el.inspectorModal) closeInspector();
+        });
+
+        // Quick state cycle buttons
+        el.btnSetTr.addEventListener('click', () => changeSelectedCellTipo('Trabalho'));
+        el.btnSetFo.addEventListener('click', () => changeSelectedCellTipo('Folga'));
+        el.btnSetDm.addEventListener('click', () => changeSelectedCellTipo('Folga'));
+        el.btnSetFe.addEventListener('click', () => changeSelectedCellTipo('FeriadoTrabalhado'));
+
+        // Freelancer actions
+        el.btnAlocarFree.addEventListener('click', alocarFreelancerModal);
+        el.btnDesalocarFree.addEventListener('click', desalocarFreelancerModal);
+    }
+
+    function attachCellClickHandlers() {
+        const cells = document.querySelectorAll('.elem-cell[data-dia-id]');
+        cells.forEach(c => {
+            c.addEventListener('click', () => openInspector(c));
+        });
+    }
+
+    function openInspector(cellElem) {
+        state.selectedCell = cellElem;
+        const diaId = cellElem.getAttribute('data-dia-id');
+        const sigla = cellElem.getAttribute('data-sigla');
+        const hours = cellElem.getAttribute('data-horas');
+        const label = cellElem.getAttribute('data-label');
+        const colab = cellElem.getAttribute('data-colab');
+        const dataStr = cellElem.getAttribute('data-data');
+        const diaSemana = cellElem.getAttribute('data-dia-semana');
+        const diaNum = cellElem.getAttribute('data-dia-num');
+        const setor = cellElem.getAttribute('data-setor');
+        const turno = cellElem.getAttribute('data-turno');
+        const turnoId = cellElem.getAttribute('data-turno-id');
+        const freeId = cellElem.getAttribute('data-free-id');
+        const freeNome = cellElem.getAttribute('data-free-nome');
+
+        el.inspDiaId.value = diaId;
+        el.inspDayNum.textContent = diaNum;
+        el.inspHours.textContent = hours;
+        el.inspSymbol.textContent = sigla;
+        el.inspLabel.textContent = label;
+        el.inspColabNome.textContent = colab;
+        el.inspData.textContent = dataStr;
+        el.inspDiaSemana.textContent = diaSemana;
+        el.inspSetorNome.textContent = setor;
+        el.inspTurnoNome.textContent = turno;
+        el.inspFreeAlocado.textContent = freeNome ? freeNome : 'Nenhum';
+
+        // Update preview cell classes
+        el.inspPreviewCell.className = `inspector-preview-cell elem-cell elem-${sigla.toLowerCase()}`;
+
+        // Select Turno
+        if (turnoId) el.inspSelectTurno.value = turnoId;
+
+        // Select Freelancer
+        el.inspSelectFreelancer.value = freeId || '';
+
+        // Reset validation box
+        el.inspValidationBox.style.display = 'none';
+
+        el.inspectorModal.classList.add('active');
+    }
+
+    function closeInspector() {
+        el.inspectorModal.classList.remove('active');
+        state.selectedCell = null;
+    }
+
+    async function changeSelectedCellTipo(novoTipo) {
+        const diaId = parseInt(el.inspDiaId.value, 10);
+        if (!diaId) return;
+
+        const turnoId = parseInt(el.inspSelectTurno.value, 10) || null;
+
+        try {
+            const resp = await apiRequest('/api/escala/ajustar-dia', 'POST', {
+                escalaDiaId: diaId,
+                tipo: novoTipo,
+                turnoId: novoTipo === 'Trabalho' || novoTipo === 'FeriadoTrabalhado' ? turnoId : null
+            });
+
+            if (resp && resp.validacao) {
+                el.inspValidationBox.style.display = 'block';
+                if (resp.validacao.valido) {
+                    el.inspValidationBox.className = 'validation-box validation-ok';
+                    el.inspValidationTitle.textContent = 'Ajuste Validado (Conforme)';
+                } else {
+                    el.inspValidationBox.className = 'validation-box validation-warn';
+                    el.inspValidationTitle.textContent = 'Alerta de Conformidade';
+                }
+                el.inspValidationMsg.textContent = resp.validacao.mensagem;
+            }
+
+            // Reload scale to synchronize all totals, alerts, and cells
+            await carregarEscala();
+
+            // Refresh inspector display for the updated dia
+            if (resp && resp.dia) {
+                const updatedCell = document.querySelector(`.elem-cell[data-dia-id="${diaId}"]`);
+                if (updatedCell) {
+                    openInspector(updatedCell);
+                }
+            }
+        } catch (err) {
+            alert('Falha ao ajustar dia: ' + err.message);
+        }
+    }
+
+    async function alocarFreelancerModal() {
+        const diaId = parseInt(el.inspDiaId.value, 10);
+        const freeId = parseInt(el.inspSelectFreelancer.value, 10);
+
+        if (!diaId) return;
+        if (!freeId) {
+            alert('Por favor, selecione um freelancer para alocar.');
+            return;
+        }
+
+        try {
+            await apiRequest('/api/escala/alocar-freelancer', 'POST', {
+                escalaDiaId: diaId,
+                freelancerId: freeId
+            });
+
+            await carregarEscala();
+            const updatedCell = document.querySelector(`.elem-cell[data-dia-id="${diaId}"]`);
+            if (updatedCell) openInspector(updatedCell);
+        } catch (err) {
+            alert('Falha ao alocar freelancer: ' + err.message);
+        }
+    }
+
+    async function desalocarFreelancerModal() {
+        const diaId = parseInt(el.inspDiaId.value, 10);
+        if (!diaId) return;
+
+        try {
+            await apiRequest('/api/escala/alocar-freelancer', 'POST', {
+                escalaDiaId: diaId,
+                freelancerId: null
+            });
+
+            await carregarEscala();
+            const updatedCell = document.querySelector(`.elem-cell[data-dia-id="${diaId}"]`);
+            if (updatedCell) openInspector(updatedCell);
+        } catch (err) {
+            alert('Falha ao desalocar freelancer: ' + err.message);
+        }
+    }
+
+    // =========================================================================
+    // Forms Handling
+    // =========================================================================
+    function setupForms() {
+        // Empresa Form
+        el.formEmpresa.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await apiRequest('/api/empresa', 'POST', {
+                    id: state.empresa?.id || 1,
+                    nome: el.empresaNome.value,
+                    segmento: el.empresaSegmento.value,
+                    telefone: el.empresaTelefone.value
+                });
+                alert('Empresa atualizada com sucesso!');
+                await loadEmpresa();
+                updatePrintHeader();
+            } catch (err) {
+                alert('Erro ao atualizar empresa: ' + err.message);
+            }
+        });
+
+        // Setor Form
+        el.formSetor.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(el.setorId.value, 10) || 0;
+            const nome = el.setorNome.value.trim();
+            const maxFolgas = parseInt(el.setorMaxFolgas.value, 10) || 1;
+
+            try {
+                await apiRequest('/api/setores', 'POST', {
+                    id,
+                    nome,
+                    maxFolgasSimultaneas: maxFolgas
+                });
+                resetSetorForm();
+                await loadSetores();
+            } catch (err) {
+                alert('Erro ao salvar setor: ' + err.message);
+            }
+        });
+
+        el.btnCancelarSetor.addEventListener('click', resetSetorForm);
+
+        // Turno Form
+        el.formTurno.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(el.turnoId.value, 10) || 0;
+            const nome = el.turnoNome.value.trim();
+            const inicio = el.turnoInicio.value.trim();
+            const fim = el.turnoFim.value.trim();
+            const carga = parseFloat(el.turnoCarga.value) || 7.33;
+
+            try {
+                await apiRequest('/api/turnos', 'POST', {
+                    id,
+                    nome,
+                    horarioInicio: inicio,
+                    horarioFim: fim,
+                    cargaHoraria: carga
+                });
+                resetTurnoForm();
+                await loadTurnos();
+            } catch (err) {
+                alert('Erro ao salvar turno: ' + err.message);
+            }
+        });
+
+        el.btnCancelarTurno.addEventListener('click', resetTurnoForm);
+
+        // Colaborador Form
+        el.formColaborador.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(el.colabId.value, 10) || 0;
+            const nome = el.colabNome.value.trim();
+            const matricula = el.colabMatricula.value.trim();
+            const setorId = parseInt(el.colabSetorId.value, 10);
+            const turnoPadraoId = parseInt(el.colabTurnoId.value, 10) || null;
+            const ativo = el.colabAtivo.checked;
+
+            if (!setorId) {
+                alert('Selecione um setor para o colaborador.');
+                return;
+            }
+
+            try {
+                await apiRequest('/api/colaboradores', 'POST', {
+                    id,
+                    nome,
+                    matricula,
+                    setorId,
+                    turnoPadraoId,
+                    ativo
+                });
+                resetColabForm();
+                await loadColaboradores();
+            } catch (err) {
+                alert('Erro ao salvar colaborador: ' + err.message);
+            }
+        });
+
+        el.btnCancelarColab.addEventListener('click', resetColabForm);
+
+        // Feriado Form
+        el.formFeriado.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(el.feriadoId.value, 10) || 0;
+            const data = el.feriadoData.value;
+            const descricao = el.feriadoDescricao.value.trim();
+            const abre = el.feriadoAbre.checked;
+
+            try {
+                await apiRequest('/api/feriados', 'POST', {
+                    id,
+                    data,
+                    descricao,
+                    abreEstabelecimento: abre
+                });
+                resetFeriadoForm();
+                await loadFeriados();
+            } catch (err) {
+                alert('Erro ao salvar feriado: ' + err.message);
+            }
+        });
+
+        el.btnCancelarFeriado.addEventListener('click', resetFeriadoForm);
+
+        // Freelancer Form
+        el.formFreelancer.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = parseInt(el.freeId.value, 10) || 0;
+            const nome = el.freeNome.value.trim();
+            const telefone = el.freeTelefone.value.trim();
+            const valorDiaria = parseFloat(el.freeValorDiaria.value) || 0;
+            const setorId = parseInt(el.freeSetorId.value, 10) || null;
+            const observacoes = el.freeObservacoes.value.trim();
+
+            try {
+                await apiRequest('/api/freelancers', 'POST', {
+                    id,
+                    nome,
+                    telefone,
+                    valorDiaria,
+                    setorId,
+                    observacoes
+                });
+                resetFreelancerForm();
+                await loadFreelancers();
+            } catch (err) {
+                alert('Erro ao salvar freelancer: ' + err.message);
+            }
+        });
+
+        el.btnCancelarFree.addEventListener('click', resetFreelancerForm);
+    }
+
+    function resetSetorForm() {
+        el.setorId.value = '0';
+        el.setorNome.value = '';
+        el.setorMaxFolgas.value = '1';
+        el.btnSalvarSetor.textContent = 'Salvar Setor';
+        el.btnCancelarSetor.style.display = 'none';
+    }
+
+    function resetTurnoForm() {
+        el.turnoId.value = '0';
+        el.turnoNome.value = '';
+        el.turnoInicio.value = '06:00';
+        el.turnoFim.value = '14:20';
+        el.turnoCarga.value = '7.33';
+        el.btnSalvarTurno.textContent = 'Salvar Turno';
+        el.btnCancelarTurno.style.display = 'none';
+    }
+
+    function resetColabForm() {
+        el.colabId.value = '0';
+        el.colabNome.value = '';
+        el.colabMatricula.value = '';
+        el.colabSetorId.value = '';
+        el.colabTurnoId.value = '';
+        el.colabAtivo.checked = true;
+        el.btnSalvarColab.textContent = 'Salvar Colaborador';
+        el.btnCancelarColab.style.display = 'none';
+    }
+
+    function resetFeriadoForm() {
+        el.feriadoId.value = '0';
+        el.feriadoData.value = '';
+        el.feriadoDescricao.value = '';
+        el.feriadoAbre.checked = false;
+        el.btnSalvarFeriado.textContent = 'Salvar Feriado';
+        el.btnCancelarFeriado.style.display = 'none';
+    }
+
+    function resetFreelancerForm() {
+        el.freeId.value = '0';
+        el.freeNome.value = '';
+        el.freeTelefone.value = '';
+        el.freeValorDiaria.value = '150.00';
+        el.freeSetorId.value = '';
+        el.freeObservacoes.value = '';
+        el.btnSalvarFree.textContent = 'Salvar Freelancer';
+        el.btnCancelarFree.style.display = 'none';
+    }
+
+    // Run on page load
+    document.addEventListener('DOMContentLoaded', init);
+
+})();

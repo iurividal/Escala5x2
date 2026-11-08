@@ -61,6 +61,8 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     {
         var response = await _client.GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Tabela Periódica das Escalas", content);
     }
 
     [Fact]
@@ -321,5 +323,35 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var validacao = ajusteJson.GetProperty("validacao");
         Assert.False(validacao.GetProperty("cltValido").GetBoolean());
         Assert.Contains("Aviso CLT", validacao.GetProperty("mensagem").GetString());
+    }
+
+    [Fact]
+    public async Task StaticFiles_ShouldServeIndexHtml()
+    {
+        var response = await _client.GetAsync("/index.html");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Tabela Periódica das Escalas", content);
+        Assert.Contains("5<sub>2</sub>", content);
+    }
+
+    [Fact]
+    public async Task StaticFiles_ShouldServeCssStyles()
+    {
+        var response = await _client.GetAsync("/css/styles.css");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("--color-tr", content);
+        Assert.Contains("@media print", content);
+    }
+
+    [Fact]
+    public async Task StaticFiles_ShouldServeJsApp()
+    {
+        var response = await _client.GetAsync("/js/app.js");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var content = await response.Content.ReadAsStringAsync();
+        Assert.Contains("renderScaleGrid", content);
+        Assert.Contains("ajustar-dia", content);
     }
 }

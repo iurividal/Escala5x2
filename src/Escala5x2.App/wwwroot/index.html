@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela Periódica das Escalas 5x2</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- ====================================================================
+         Main Header
+         ==================================================================== -->
+    <header class="app-header">
+        <div class="brand-section">
+            <span class="badge-isotope">5<sub>2</sub></span>
+            <div>
+                <h1 class="brand-title">Tabela Periódica das Escalas</h1>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 2px;">
+                    <span id="headerEmpresaNome" class="company-tag">Padaria Central</span>
+                    <span id="headerEmpresaSegmento" class="company-tag" style="color: #38bdf8;">Alimentação</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-controls">
+            <label for="selectMes" class="form-label" style="margin: 0; align-self: center;">Mês:</label>
+            <select id="selectMes" class="input-select">
+                <option value="1">01 - Janeiro</option>
+                <option value="2">02 - Fevereiro</option>
+                <option value="3">03 - Março</option>
+                <option value="4">04 - Abril</option>
+                <option value="5">05 - Maio</option>
+                <option value="6">06 - Junho</option>
+                <option value="7">07 - Julho</option>
+                <option value="8">08 - Agosto</option>
+                <option value="9">09 - Setembro</option>
+                <option value="10">10 - Outubro</option>
+                <option value="11">11 - Novembro</option>
+                <option value="12">12 - Dezembro</option>
+            </select>
+
+            <label for="inputAno" class="form-label" style="margin: 0; align-self: center;">Ano:</label>
+            <input type="number" id="inputAno" class="input-number" style="width: 85px;" value="2026" min="2020" max="2035">
+
+            <button id="btnCarregarEscala" class="btn btn-secondary" title="Recarregar dados do mês selecionado">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+                Buscar
+            </button>
+
+            <button id="btnGerarEscala" class="btn btn-primary" title="Executar algoritmo 5x2 para este mês">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Gerar Escala
+            </button>
+
+            <button id="btnImprimir" class="btn btn-secondary" title="Imprimir visualização A4 Paisagem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Imprimir A4
+            </button>
+        </div>
+    </header>
+
+    <!-- ====================================================================
+         Tabs Navigation
+         ==================================================================== -->
+    <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="tab-escala">Escala do Mês (Tabela Periódica)</button>
+        <button class="tab-btn" data-tab="tab-colaboradores">Colaboradores &amp; Setores</button>
+        <button class="tab-btn" data-tab="tab-horarios">Horários &amp; Empresa</button>
+        <button class="tab-btn" data-tab="tab-freelancers">Banco de Freelancers</button>
+    </nav>
+
+    <!-- ====================================================================
+         Tab 1: Escala do Mês (Periodic Table Grid)
+         ==================================================================== -->
+    <main id="tab-escala" class="tab-content active">
+        <!-- Print-only header -->
+        <div class="print-only-header">
+            <h1 id="printTitle">Escala Mensal 5x2 - Tabela Periódica</h1>
+            <div class="print-sub" id="printSubtitle">Empresa: Padaria Central | Competência: Maio/2026</div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Colaboradores Ativos</div>
+                <div class="kpi-value" id="kpiColabsAtivos">0</div>
+                <div class="kpi-subtext" id="kpiColabsSubtext">Alocados na competência</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Teto de Folgas por Setor</div>
+                <div class="kpi-value" id="kpiTetoSetores">0</div>
+                <div class="kpi-subtext">Setores monitorados</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Folgas em Domingo</div>
+                <div class="kpi-value" id="kpiFolgasDomingo" style="color: #c084fc;">0</div>
+                <div class="kpi-subtext">Conformidade CLT no mês</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Violações / Desfalques</div>
+                <div class="kpi-value" id="kpiViolacoes" style="color: #f87171;">0</div>
+                <div class="kpi-subtext" id="kpiViolacoesSubtext">0 alertas pendentes</div>
+            </div>
+        </div>
+
+        <!-- Periodic Table Families Legend -->
+        <div class="legend-bar">
+            <span class="legend-title">Famílias de Elementos:</span>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <span class="legend-chip chip-tr">Tr</span>
+                    <span><strong>Trabalho</strong> (Turno Operacional)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-chip chip-fo">Fo</span>
+                    <span><strong>Folga Comum</strong> (Descanso Semanal)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-chip chip-dm">Dm</span>
+                    <span><strong>Folga Domingo</strong> (Obrigatório CLT)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-chip chip-fe">Fe</span>
+                    <span><strong>Feriado</strong> (Trabalhado / Ajustado)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Banner Container -->
+        <div id="alertsContainer" class="alerts-container"></div>
+
+        <!-- Scale Periodic Grid -->
+        <div id="scaleGridContainer">
+            <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: 8px; border: 1px dashed var(--border-color);">
+                Nenhuma escala carregada para este período. Clique em <strong>"Gerar Escala"</strong> para calcular automaticamente.
+            </div>
+        </div>
+    </main>
+
+    <!-- ====================================================================
+         Tab 2: Colaboradores & Setores
+         ==================================================================== -->
+    <section id="tab-colaboradores" class="tab-content">
+        <!-- Setores CRUD -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Setores &amp; Teto de Folgas Simultâneas</h2>
+            </div>
+            <form id="formSetor" class="form-grid">
+                <input type="hidden" id="setorId" value="0">
+                <div class="form-group">
+                    <label class="form-label" for="setorNome">Nome do Setor *</label>
+                    <input type="text" id="setorNome" class="input-text" placeholder="Ex: Atendimento, Cozinha, Caixa" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="setorMaxFolgas">Teto de Folgas Simultâneas *</label>
+                    <input type="number" id="setorMaxFolgas" class="input-number" min="1" max="20" value="1" required>
+                </div>
+                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" id="btnSalvarSetor">Salvar Setor</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarSetor" style="display: none;">Cancelar</button>
+                </div>
+            </form>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Nome do Setor</th>
+                        <th>Teto de Folgas Simultâneas</th>
+                        <th style="text-align: right; width: 140px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodySetores"></tbody>
+            </table>
+        </div>
+
+        <!-- Colaboradores CRUD -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Colaboradores da Equipe</h2>
+            </div>
+            <form id="formColaborador" class="form-grid">
+                <input type="hidden" id="colabId" value="0">
+                <div class="form-group">
+                    <label class="form-label" for="colabNome">Nome Completo *</label>
+                    <input type="text" id="colabNome" class="input-text" placeholder="Ex: João da Silva" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="colabMatricula">Matrícula</label>
+                    <input type="text" id="colabMatricula" class="input-text" placeholder="Ex: MAT-001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="colabSetorId">Setor *</label>
+                    <select id="colabSetorId" class="input-select" required></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="colabTurnoId">Turno Padrão</label>
+                    <select id="colabTurnoId" class="input-select"></select>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-group">
+                        <input type="checkbox" id="colabAtivo" checked>
+                        <span>Colaborador Ativo</span>
+                    </label>
+                </div>
+                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" id="btnSalvarColab">Salvar Colaborador</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarColab" style="display: none;">Cancelar</button>
+                </div>
+            </form>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Nome</th>
+                        <th>Matrícula</th>
+                        <th>Setor</th>
+                        <th>Turno</th>
+                        <th>Status</th>
+                        <th style="text-align: right; width: 140px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyColaboradores"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         Tab 3: Horários & Empresa
+         ==================================================================== -->
+    <section id="tab-horarios" class="tab-content">
+        <!-- Empresa Profile -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Configurações da Empresa</h2>
+            </div>
+            <form id="formEmpresa" class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="empresaNome">Razão Social / Nome Fantasia *</label>
+                    <input type="text" id="empresaNome" class="input-text" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="empresaSegmento">Segmento / Ramo</label>
+                    <input type="text" id="empresaSegmento" class="input-text" placeholder="Ex: Padaria, Restaurante, Varejo">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="empresaTelefone">Telefone / Contato</label>
+                    <input type="text" id="empresaTelefone" class="input-text" placeholder="Ex: (11) 98888-7777">
+                </div>
+                <div class="form-group" style="align-self: flex-end;">
+                    <button type="submit" class="btn btn-primary">Atualizar Empresa</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Horários de Funcionamento Semanal -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Horário de Funcionamento Semanal</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Dia da Semana</th>
+                        <th>Aberto?</th>
+                        <th>Horário de Abertura</th>
+                        <th>Horário de Fechamento</th>
+                        <th style="text-align: right; width: 100px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyHorarios"></tbody>
+            </table>
+        </div>
+
+        <!-- Turnos -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Turnos de Trabalho</h2>
+            </div>
+            <form id="formTurno" class="form-grid">
+                <input type="hidden" id="turnoId" value="0">
+                <div class="form-group">
+                    <label class="form-label" for="turnoNome">Nome do Turno *</label>
+                    <input type="text" id="turnoNome" class="input-text" placeholder="Ex: Manhã (06h - 14h)" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="turnoInicio">Horário Início *</label>
+                    <input type="text" id="turnoInicio" class="input-text" placeholder="06:00" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="turnoFim">Horário Fim *</label>
+                    <input type="text" id="turnoFim" class="input-text" placeholder="14:20" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="turnoCarga">Carga Horária Diária (h) *</label>
+                    <input type="number" id="turnoCarga" class="input-number" step="0.01" value="7.33" required>
+                </div>
+                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" id="btnSalvarTurno">Salvar Turno</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarTurno" style="display: none;">Cancelar</button>
+                </div>
+            </form>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Nome</th>
+                        <th>Início</th>
+                        <th>Fim</th>
+                        <th>Carga Diária</th>
+                        <th style="text-align: right; width: 140px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyTurnos"></tbody>
+            </table>
+        </div>
+
+        <!-- Feriados -->
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Feriados Cadastrados</h2>
+            </div>
+            <form id="formFeriado" class="form-grid">
+                <input type="hidden" id="feriadoId" value="0">
+                <div class="form-group">
+                    <label class="form-label" for="feriadoData">Data (AAAA-MM-DD) *</label>
+                    <input type="date" id="feriadoData" class="input-text" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="feriadoDescricao">Descrição do Feriado *</label>
+                    <input type="text" id="feriadoDescricao" class="input-text" placeholder="Ex: Dia do Trabalhador" required>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-group">
+                        <input type="checkbox" id="feriadoAbre">
+                        <span>Estabelecimento Aberto no Feriado</span>
+                    </label>
+                </div>
+                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" id="btnSalvarFeriado">Salvar Feriado</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarFeriado" style="display: none;">Cancelar</button>
+                </div>
+            </form>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Abre Estabelecimento?</th>
+                        <th style="text-align: right; width: 140px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyFeriados"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         Tab 4: Banco de Freelancers
+         ==================================================================== -->
+    <section id="tab-freelancers" class="tab-content">
+        <div class="crud-container">
+            <div class="crud-header">
+                <h2 class="crud-title">Banco de Freelancers Cadastrados</h2>
+            </div>
+            <form id="formFreelancer" class="form-grid">
+                <input type="hidden" id="freeId" value="0">
+                <div class="form-group">
+                    <label class="form-label" for="freeNome">Nome do Freelancer *</label>
+                    <input type="text" id="freeNome" class="input-text" placeholder="Ex: Carlos Confeiteiro" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="freeTelefone">Telefone / WhatsApp</label>
+                    <input type="text" id="freeTelefone" class="input-text" placeholder="Ex: (11) 99999-8888">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="freeValorDiaria">Valor da Diária (R$) *</label>
+                    <input type="number" id="freeValorDiaria" class="input-number" step="0.01" value="150.00" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="freeSetorId">Setor de Atuação</label>
+                    <select id="freeSetorId" class="input-select"></select>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label" for="freeObservacoes">Observações / Habilidades</label>
+                    <input type="text" id="freeObservacoes" class="input-text" placeholder="Ex: Experiência com forno e fermentação">
+                </div>
+                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
+                    <button type="submit" class="btn btn-primary" id="btnSalvarFree">Salvar Freelancer</button>
+                    <button type="button" class="btn btn-secondary" id="btnCancelarFree" style="display: none;">Cancelar</button>
+                </div>
+            </form>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Nome</th>
+                        <th>Telefone</th>
+                        <th>Valor Diária</th>
+                        <th>Setor</th>
+                        <th>Observações</th>
+                        <th style="text-align: right; width: 140px;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyFreelancers"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ====================================================================
+         Inspector Modal (Periodic Table Cell Inspector)
+         ==================================================================== -->
+    <div id="inspectorModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">Inspetor da Célula Química</h3>
+                <button type="button" class="modal-close" id="btnCloseInspector">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="inspDiaId" value="0">
+                
+                <!-- Preview Box -->
+                <div class="inspector-element-box">
+                    <div id="inspPreviewCell" class="inspector-preview-cell elem-cell elem-tr">
+                        <div class="elem-top">
+                            <span id="inspDayNum" class="elem-day-num">01</span>
+                            <span id="inspHours" class="elem-hours">7.3h</span>
+                        </div>
+                        <div id="inspSymbol" class="elem-symbol">Tr</div>
+                        <div class="elem-bottom">
+                            <span id="inspLabel" class="elem-label">TRABALHO</span>
+                        </div>
+                    </div>
+                    <div class="inspector-details">
+                        <div><strong>Colaborador:</strong> <span id="inspColabNome">-</span></div>
+                        <div><strong>Data:</strong> <span id="inspData" class="font-mono">-</span> (<span id="inspDiaSemana">-</span>)</div>
+                        <div><strong>Setor:</strong> <span id="inspSetorNome">-</span></div>
+                        <div><strong>Turno Atual:</strong> <span id="inspTurnoNome">-</span></div>
+                        <div><strong>Freelancer:</strong> <span id="inspFreeAlocado" style="color: #f59e0b; font-weight: 600;">Nenhum</span></div>
+                    </div>
+                </div>
+
+                <!-- Validation feedback box -->
+                <div id="inspValidationBox" class="validation-box validation-ok" style="display: none;">
+                    <div id="inspValidationTitle" style="font-weight: 700;">Conformidade Validada</div>
+                    <div id="inspValidationMsg">O ajuste atende às regras da CLT e teto do setor.</div>
+                </div>
+
+                <!-- Status Modification -->
+                <div class="form-group">
+                    <label class="form-label">Alternar Estado Químico (Tipo):</label>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;">
+                        <button type="button" class="btn btn-secondary" id="btnSetTr" style="border-color: var(--color-tr); color: var(--color-tr);">[Tr] Trabalho</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetFo" style="border-color: var(--color-fo); color: var(--color-fo);">[Fo] Folga</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetDm" style="border-color: var(--color-dm); color: var(--color-dm);">[Dm] Domingo</button>
+                        <button type="button" class="btn btn-secondary" id="btnSetFe" style="border-color: var(--color-fe); color: var(--color-fe);">[Fe] Feriado</button>
+                    </div>
+                </div>
+
+                <!-- Turno Selection (if Trabalho) -->
+                <div class="form-group" id="groupInspTurno">
+                    <label class="form-label" for="inspSelectTurno">Turno de Trabalho:</label>
+                    <select id="inspSelectTurno" class="input-select"></select>
+                </div>
+
+                <!-- Freelancer Allocation -->
+                <div class="form-group" style="border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+                    <label class="form-label" for="inspSelectFreelancer">Alocar Freelancer de Cobertura:</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <select id="inspSelectFreelancer" class="input-select" style="flex: 1;"></select>
+                        <button type="button" class="btn btn-primary" id="btnAlocarFree">Alocar</button>
+                        <button type="button" class="btn btn-outline-danger" id="btnDesalocarFree" title="Remover Freelancer">Remover</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnFecharInspector">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="js/app.js"></script>
+</body>
+</html>

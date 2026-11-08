@@ -22,7 +22,10 @@ var app = builder.Build();
 
 DatabaseInitializer.Initialize(connectionString);
 
-app.MapGet("/", () => Results.Ok(new { message = "Escala5x2 API running", status = "healthy" }));
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapGet("/health", () => Results.Ok(new { message = "Escala5x2 API running", status = "healthy" }));
 app.MapApiEndpoints();
 
 app.Run();
