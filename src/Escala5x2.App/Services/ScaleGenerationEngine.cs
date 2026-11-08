@@ -197,23 +197,6 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                     if (week.IsFullWeek)
                     {
                         targetFolgas = 2;
-
-                        // Se o mês começou no domingo (dia 01) e o colaborador folgou no domingo dia 01,
-                        // ao entrar na semana cheia seguinte (dias 02 a 08), se ele trabalhar no domingo 08,
-                        // a folga do domingo dia 01 já conta como 1 folga desse ciclo!
-                        bool folgouNoDomingoDia1 = allDates.Count > 0 &&
-                                                  allDates[0].DayOfWeek == DayOfWeek.Sunday &&
-                                                  folgasColab[c.Id].Contains(allDates[0]) &&
-                                                  week.Dates[0] == allDates[0].AddDays(1);
-
-                        if (folgouNoDomingoDia1)
-                        {
-                            bool folgaDomingoNestaSemana = folgasColab[c.Id].Contains(week.Dates[^1]) && week.Dates[^1].DayOfWeek == DayOfWeek.Sunday;
-                            if (!folgaDomingoNestaSemana)
-                            {
-                                targetFolgas = 1;
-                            }
-                        }
                     }
                     else
                     {
@@ -268,7 +251,7 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
 
                     int incomingStreak = GetConsecutiveWorkDaysBefore(week.Dates[0], c.Id, folgasColab[c.Id], request);
                     var weekEndDate = week.Dates[^1];
-                    bool hasSundayFolga = folgasColab[c.Id].Contains(weekEndDate) && weekEndDate.DayOfWeek == DayOfWeek.Sunday;
+                    bool hasSundayFolga = week.Dates.Any(d => d.DayOfWeek == DayOfWeek.Sunday && folgasColab[c.Id].Contains(d));
 
                     if (needed == 1)
                     {
@@ -355,12 +338,7 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                     var folgasNaSemana = week.Dates.Where(d => folgasColab[c.Id].Contains(d)).ToList();
                     bool temDomingoNestaSemana = folgasNaSemana.Any(d => d.DayOfWeek == DayOfWeek.Sunday);
 
-                    bool folgouNoDomingoDia1 = allDates.Count > 0 &&
-                                              allDates[0].DayOfWeek == DayOfWeek.Sunday &&
-                                              folgasColab[c.Id].Contains(allDates[0]) &&
-                                              week.Dates[0] == allDates[0].AddDays(1);
-
-                    int maxFolgasUteisPermitidas = (temDomingoNestaSemana || folgouNoDomingoDia1) ? 1 : 2;
+                    int maxFolgasUteisPermitidas = temDomingoNestaSemana ? 1 : 2;
 
                     var folgasUteis = folgasNaSemana.Where(d => d.DayOfWeek != DayOfWeek.Sunday).ToList();
                     while (folgasUteis.Count > maxFolgasUteisPermitidas)
@@ -475,7 +453,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
             var dt = allDates[i];
             currentWeekDates.Add(dt);
 
-            if (dt.DayOfWeek == DayOfWeek.Sunday || i == allDates.Count - 1)
+            // A semana começa no domingo e termina no sábado (ou no último dia do mês)
+            if (dt.DayOfWeek == DayOfWeek.Saturday || i == allDates.Count - 1)
             {
                 weeks.Add(new CalendarWeek(currentWeekDates));
                 currentWeekDates = new List<DateTime>();
@@ -799,8 +778,8 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
     {
         public List<DateTime> Dates { get; }
         public bool IsFullWeek => Dates.Count == 7 &&
-                                  Dates[0].DayOfWeek == DayOfWeek.Monday &&
-                                  Dates[^1].DayOfWeek == DayOfWeek.Sunday;
+                                  Dates[0].DayOfWeek == DayOfWeek.Sunday &&
+                                  Dates[^1].DayOfWeek == DayOfWeek.Saturday;
 
         public CalendarWeek(List<DateTime> dates)
         {

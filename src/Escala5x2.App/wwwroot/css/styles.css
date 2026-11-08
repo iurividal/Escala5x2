@@ -692,6 +692,9 @@ body {
     color: #a5b4fc !important;
     border: 1px solid rgba(99, 102, 241, 0.45) !important;
     border-bottom: 2px solid rgba(99, 102, 241, 0.6) !important;
+    text-align: left !important;
+    padding-left: 12px !important;
+    white-space: nowrap !important;
 }
 
 .week-separator-border {

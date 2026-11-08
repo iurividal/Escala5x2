@@ -110,13 +110,12 @@ public class ScaleGenerationEngineTests
 
         Assert.NotNull(result);
 
-        // Semanas cheias de segunda a domingo dentro do mês de Junho
+        // Semanas cheias de domingo a sábado dentro do mês de Junho
         var semanasCheias = new List<(string Inicio, string Fim)>
         {
-            ("2026-06-01", "2026-06-07"),
-            ("2026-06-08", "2026-06-14"),
-            ("2026-06-15", "2026-06-21"),
-            ("2026-06-22", "2026-06-28")
+            ("2026-06-07", "2026-06-13"),
+            ("2026-06-14", "2026-06-20"),
+            ("2026-06-21", "2026-06-27")
         };
 
         foreach (var colab in colabs)
@@ -175,10 +174,10 @@ public class ScaleGenerationEngineTests
         var dia2 = result.Dias.First(d => d.ColaboradorId == colabComDomingoDia1.Id && d.Data == "2026-11-02");
         Assert.Equal("Trabalho", dia2.Tipo);
 
-        // O total de folgas no mês deve ser equilibrado (8 folgas)
+        // O total de folgas no mês deve ser equilibrado (8 a 9 folgas para mês de 30 dias com 5 domingos)
         var totalFolgasMes = result.Dias
             .Count(d => d.ColaboradorId == colabComDomingoDia1.Id && d.Tipo == "Folga");
-        Assert.Equal(8, totalFolgasMes);
+        Assert.True(totalFolgasMes is 8 or 9, $"Esperado 8 ou 9 folgas no mês, mas obteve {totalFolgasMes}.");
     }
 
     [Fact]

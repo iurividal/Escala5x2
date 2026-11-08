@@ -871,13 +871,14 @@
             });
         }
 
-        // Agrupamento de Semanas (Semana 1, Semana 2, etc.)
+        // Agrupamento de Semanas (Semana começa no Domingo e termina no Sábado)
         const semanas = [];
         let curSemana = { index: 1, dias: [] };
         diasMesArray.forEach((d, idx) => {
             curSemana.dias.push(d);
             const isLast = (idx === diasMesArray.length - 1);
-            if (d.diaSemana === 0 || isLast) {
+            // Sábado (diaSemana === 6) encerra a semana civil
+            if (d.diaSemana === 6 || isLast) {
                 d.isEndOfWeek = true;
                 semanas.push(curSemana);
                 curSemana = { index: semanas.length + 1, dias: [] };
