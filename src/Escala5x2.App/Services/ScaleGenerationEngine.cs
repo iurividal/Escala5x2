@@ -184,6 +184,23 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                     if (week.IsFullWeek)
                     {
                         targetFolgas = 2;
+
+                        // Se o mês começou no domingo (dia 01) e o colaborador folgou no domingo dia 01,
+                        // ao entrar na semana cheia seguinte (dias 02 a 08), se ele trabalhar no domingo 08,
+                        // a folga do domingo dia 01 já conta como 1 folga desse ciclo!
+                        bool folgouNoDomingoDia1 = allDates.Count > 0 &&
+                                                  allDates[0].DayOfWeek == DayOfWeek.Sunday &&
+                                                  folgasColab[c.Id].Contains(allDates[0]) &&
+                                                  week.Dates[0] == allDates[0].AddDays(1);
+
+                        if (folgouNoDomingoDia1)
+                        {
+                            bool folgaDomingoNestaSemana = folgasColab[c.Id].Contains(week.Dates[^1]) && week.Dates[^1].DayOfWeek == DayOfWeek.Sunday;
+                            if (!folgaDomingoNestaSemana)
+                            {
+                                targetFolgas = 1;
+                            }
+                        }
                     }
                     else
                     {
@@ -294,30 +311,23 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 foreach (var c in colabsSetor)
                 {
                     var folgasNaSemana = week.Dates.Where(d => folgasColab[c.Id].Contains(d)).ToList();
-                    bool temDomingo = folgasNaSemana.Any(d => d.DayOfWeek == DayOfWeek.Sunday);
+                    bool temDomingoNestaSemana = folgasNaSemana.Any(d => d.DayOfWeek == DayOfWeek.Sunday);
 
-                    // Se a semana tem folga de domingo, o teto de folgas úteis na semana é 1 (total da semana = 2)
-                    if (temDomingo && folgasNaSemana.Count > 2)
+                    bool folgouNoDomingoDia1 = allDates.Count > 0 &&
+                                              allDates[0].DayOfWeek == DayOfWeek.Sunday &&
+                                              folgasColab[c.Id].Contains(allDates[0]) &&
+                                              week.Dates[0] == allDates[0].AddDays(1);
+
+                    int maxFolgasUteisPermitidas = (temDomingoNestaSemana || folgouNoDomingoDia1) ? 1 : 2;
+
+                    var folgasUteis = folgasNaSemana.Where(d => d.DayOfWeek != DayOfWeek.Sunday).ToList();
+                    while (folgasUteis.Count > maxFolgasUteisPermitidas)
                     {
-                        var folgasUteis = folgasNaSemana.Where(d => d.DayOfWeek != DayOfWeek.Sunday).ToList();
-                        while (folgasNaSemana.Count > 2 && folgasUteis.Any())
-                        {
-                            var folgaRemover = folgasUteis.Last();
-                            folgasColab[c.Id].Remove(folgaRemover);
-                            folgasPorDia[folgaRemover]--;
-                            folgasUteis.Remove(folgaRemover);
-                            folgasNaSemana.Remove(folgaRemover);
-                        }
-                    }
-                    else if (!temDomingo && folgasNaSemana.Count > 2)
-                    {
-                        while (folgasNaSemana.Count > 2)
-                        {
-                            var folgaRemover = folgasNaSemana.Last();
-                            folgasColab[c.Id].Remove(folgaRemover);
-                            folgasPorDia[folgaRemover]--;
-                            folgasNaSemana.Remove(folgaRemover);
-                        }
+                        var remover = folgasUteis.Last();
+                        folgasColab[c.Id].Remove(remover);
+                        folgasPorDia[remover]--;
+                        folgasUteis.Remove(remover);
+                        folgasNaSemana.Remove(remover);
                     }
                 }
             }

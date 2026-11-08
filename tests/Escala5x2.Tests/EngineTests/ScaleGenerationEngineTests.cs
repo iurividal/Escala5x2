@@ -101,7 +101,7 @@ public class ScaleGenerationEngineTests
         var request = new ScaleGenerationRequest
         {
             Ano = 2026,
-            Mes = 11, // Semanas cheias (segunda a domingo): 02-08, 09-15, 16-22, 23-29
+            Mes = 6, // Junho de 2026 começa na Segunda (01/06) e termina na Terça (30/06)
             Setores = new List<Setor> { setor },
             Colaboradores = colabs
         };
@@ -110,13 +110,13 @@ public class ScaleGenerationEngineTests
 
         Assert.NotNull(result);
 
-        // Semanas cheias de segunda a domingo dentro do mês
+        // Semanas cheias de segunda a domingo dentro do mês de Junho
         var semanasCheias = new List<(string Inicio, string Fim)>
         {
-            ("2026-11-02", "2026-11-08"),
-            ("2026-11-09", "2026-11-15"),
-            ("2026-11-16", "2026-11-22"),
-            ("2026-11-23", "2026-11-29")
+            ("2026-06-01", "2026-06-07"),
+            ("2026-06-08", "2026-06-14"),
+            ("2026-06-15", "2026-06-21"),
+            ("2026-06-22", "2026-06-28")
         };
 
         foreach (var colab in colabs)
@@ -133,6 +133,52 @@ public class ScaleGenerationEngineTests
                 Assert.Equal(2, folgasNaSemana);
             }
         }
+    }
+
+    [Fact]
+    public void DomingoDia1_ColaboradorComFolgaNoDomingo_ContabilizaDomingoENaoAcumulaTresFolgas()
+    {
+        var setor = new Setor { Id = 1, Nome = "Balconista", MaxFolgasSimultaneas = 2 };
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Evilin", SetorId = 1 },
+            new() { Id = 2, Nome = "Jessica", SetorId = 1 },
+            new() { Id = 3, Nome = "Rosa", SetorId = 1 },
+            new() { Id = 4, Nome = "Rosangela", SetorId = 1 }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11, // Começa no Domingo 01/11/2026
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+        Assert.NotNull(result);
+
+        var colabComDomingoDia1 = colabs.First(c =>
+            result.Dias.Any(d => d.ColaboradorId == c.Id && d.Data == "2026-11-01" && d.Tipo == "Folga"));
+
+        // Nos primeiros 7 dias (01/11 a 07/11), deve ter exatamente 2 folgas (o domingo dia 1 + 1 dia útil)
+        var folgasPrimeiros7Dias = result.Dias
+            .Where(d => d.ColaboradorId == colabComDomingoDia1.Id
+                        && string.Compare(d.Data, "2026-11-01") >= 0
+                        && string.Compare(d.Data, "2026-11-07") <= 0
+                        && d.Tipo == "Folga")
+            .Count();
+
+        Assert.Equal(2, folgasPrimeiros7Dias);
+
+        // O dia 02/11 (segunda) NÃO deve ser folga se o colaborador folgou no domingo 01/11
+        var dia2 = result.Dias.First(d => d.ColaboradorId == colabComDomingoDia1.Id && d.Data == "2026-11-02");
+        Assert.Equal("Trabalho", dia2.Tipo);
+
+        // O total de folgas no mês deve ser equilibrado (8 folgas)
+        var totalFolgasMes = result.Dias
+            .Count(d => d.ColaboradorId == colabComDomingoDia1.Id && d.Tipo == "Folga");
+        Assert.Equal(8, totalFolgasMes);
     }
 
     [Fact]
