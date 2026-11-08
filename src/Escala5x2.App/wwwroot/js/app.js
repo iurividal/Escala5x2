@@ -1177,10 +1177,15 @@
             }
         }
 
-        if (sigla === 'Af' && el.groupInspAfastamento) {
-            el.groupInspAfastamento.style.display = 'block';
-        } else if (el.groupInspAfastamento) {
-            el.groupInspAfastamento.style.display = 'none';
+        if (sigla === 'Af') {
+            if (el.groupInspAfastamento) el.groupInspAfastamento.style.display = 'block';
+            if (el.groupInspTurno) el.groupInspTurno.style.display = 'none';
+        } else if (sigla === 'Fo' || sigla === 'Dm') {
+            if (el.groupInspAfastamento) el.groupInspAfastamento.style.display = 'none';
+            if (el.groupInspTurno) el.groupInspTurno.style.display = 'none';
+        } else {
+            if (el.groupInspAfastamento) el.groupInspAfastamento.style.display = 'none';
+            if (el.groupInspTurno) el.groupInspTurno.style.display = 'block';
         }
 
         if (el.inspArquivoAfastamento) el.inspArquivoAfastamento.value = '';
