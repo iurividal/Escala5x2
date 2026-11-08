@@ -1,4 +1,5 @@
 using Escala5x2.App.Data;
+using Escala5x2.App.Endpoints;
 using Escala5x2.App.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,7 @@ var app = builder.Build();
 DatabaseInitializer.Initialize(connectionString);
 
 app.MapGet("/", () => Results.Ok(new { message = "Escala5x2 API running", status = "healthy" }));
+app.MapApiEndpoints();
 
 app.Run();
 
