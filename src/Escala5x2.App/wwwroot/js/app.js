@@ -997,21 +997,40 @@
 
             diasMesArray.forEach(d => {
                 let folgasCount = 0;
+                let afastamentosCount = 0;
+                let freelancersCount = 0;
+
                 (setor.colaboradores || []).forEach(colab => {
                     const diaDto = (colab.dias || []).find(x => x.data === d.dataStr);
-                    if (diaDto && (diaDto.sigla === 'Fo' || diaDto.sigla === 'Dm')) {
-                        folgasCount++;
+                    if (diaDto) {
+                        if (diaDto.sigla === 'Fo' || diaDto.sigla === 'Dm') {
+                            folgasCount++;
+                        } else if (diaDto.sigla === 'Af') {
+                            afastamentosCount++;
+                        }
+                        if (diaDto.freelancerId) {
+                            freelancersCount++;
+                        }
                     }
                 });
 
-                const isExceeded = folgasCount > setor.maxFolgasSimultaneas;
+                const atingiuLimite = folgasCount >= setor.maxFolgasSimultaneas;
+                const temAfastamentoSemFree = (afastamentosCount > freelancersCount);
+                const isExceeded = (folgasCount > setor.maxFolgasSimultaneas) || (atingiuLimite && temAfastamentoSemFree);
                 const badgeClass = isExceeded ? 'summary-alert' : 'summary-normal';
                 const separatorClass = d.isEndOfWeek ? 'week-separator-border' : '';
 
+                let tooltip = `Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})`;
+                let displayVal = `${folgasCount}/${setor.maxFolgasSimultaneas}`;
+                if (afastamentosCount > 0) {
+                    tooltip += ` | Afastamentos: ${afastamentosCount} (Freelancers: ${freelancersCount})`;
+                    displayVal += ` +${afastamentosCount}Af`;
+                }
+
                 html += `
                     <td class="${separatorClass}">
-                        <span class="summary-badge ${badgeClass}" title="Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})">
-                            ${folgasCount > setor.maxFolgasSimultaneas ? '⚠️ ' : ''}${folgasCount}/${setor.maxFolgasSimultaneas}
+                        <span class="summary-badge ${badgeClass}" title="${tooltip}">
+                            ${isExceeded ? '⚠️ ' : ''}${displayVal}
                         </span>
                     </td>
                 `;
@@ -1132,8 +1151,11 @@
 
     window.abrirAlocacaoDesfalque = function (dataStr, setorId) {
         if (!state.escala || !state.escala.dias) return;
-        // Find first day cell matching this date and sector
-        const targetDia = state.escala.dias.find(d => d.data === dataStr && d.setorId === setorId);
+        // Priorizar o dia com Afastamento sem cobertura de freelancer, senão folga
+        const targetDia = state.escala.dias.find(d => d.data === dataStr && d.setorId === setorId && d.sigla === 'Af' && !d.freelancerId)
+            || state.escala.dias.find(d => d.data === dataStr && d.setorId === setorId && (d.sigla === 'Af' || d.sigla === 'Fo' || d.sigla === 'Dm'))
+            || state.escala.dias.find(d => d.data === dataStr && d.setorId === setorId);
+
         if (targetDia) {
             const cellElem = document.querySelector(`.elem-cell[data-dia-id="${targetDia.id}"]`);
             if (cellElem) {

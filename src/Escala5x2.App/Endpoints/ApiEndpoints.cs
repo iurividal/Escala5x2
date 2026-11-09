@@ -755,22 +755,47 @@ public static class ApiEndpoints
                     : new Setor { Id = sg.Key, Nome = $"Setor {sg.Key}", MaxFolgasSimultaneas = 1 };
 
                 int folgasCount = sg.Count(d => d.Sigla == "Fo" || d.Sigla == "Dm");
-                if (folgasCount > setor.MaxFolgasSimultaneas)
-                {
-                    int deficit = folgasCount - setor.MaxFolgasSimultaneas;
-                    int freelancersAlocados = sg.Count(d => d.FreelancerId.HasValue);
-                    int freelancersNecessarios = Math.Max(0, deficit - freelancersAlocados);
+                int afastamentosCount = sg.Count(d => d.Sigla == "Af");
+                int freelancersAlocados = sg.Count(d => d.FreelancerId.HasValue);
+                int maxPermitido = setor.MaxFolgasSimultaneas;
 
-                    alertas.Add(new AlertaDesfalque
+                bool atingeLimiteComAfastamento = folgasCount >= maxPermitido && sg.Any(d => d.Sigla == "Af" && !d.FreelancerId.HasValue);
+                bool excedeTetoFolgas = folgasCount > maxPermitido;
+
+                if (excedeTetoFolgas || atingeLimiteComAfastamento)
+                {
+                    int deficitFolgas = Math.Max(0, folgasCount - maxPermitido);
+                    int afastamentosSemFree = sg.Count(d => d.Sigla == "Af" && !d.FreelancerId.HasValue);
+                    int deficitTotal = deficitFolgas + afastamentosSemFree;
+                    int freelancersNecessarios = Math.Max(0, deficitTotal - freelancersAlocados);
+                    if (atingeLimiteComAfastamento && freelancersNecessarios == 0 && afastamentosSemFree > 0)
                     {
-                        SetorId = setor.Id,
-                        SetorNome = setor.Nome,
-                        Data = dateStr,
-                        FolgasCount = folgasCount,
-                        MaxPermitido = setor.MaxFolgasSimultaneas,
-                        FreelancersNecessarios = freelancersNecessarios,
-                        Mensagem = $"Setor '{setor.Nome}' possui {folgasCount} folgas em {dateStr}, excedendo o limite de {setor.MaxFolgasSimultaneas}. Necessário {freelancersNecessarios} freelancer(s)."
-                    });
+                        freelancersNecessarios = afastamentosSemFree;
+                    }
+
+                    if (freelancersNecessarios > 0)
+                    {
+                        string mensagem;
+                        if (atingeLimiteComAfastamento)
+                        {
+                            mensagem = $"Setor '{setor.Nome}' atingiu o limite de {maxPermitido} folga(s) e possui {afastamentosSemFree} afastamento(s)/atestado(s) sem cobertura em {dateStr}. Necessário alocar {freelancersNecessarios} freelancer(s).";
+                        }
+                        else
+                        {
+                            mensagem = $"Setor '{setor.Nome}' possui {folgasCount} folgas em {dateStr}, excedendo o limite de {maxPermitido}. Necessário {freelancersNecessarios} freelancer(s).";
+                        }
+
+                        alertas.Add(new AlertaDesfalque
+                        {
+                            SetorId = setor.Id,
+                            SetorNome = setor.Nome,
+                            Data = dateStr,
+                            FolgasCount = folgasCount,
+                            MaxPermitido = maxPermitido,
+                            FreelancersNecessarios = freelancersNecessarios,
+                            Mensagem = mensagem
+                        });
+                    }
                 }
             }
         }

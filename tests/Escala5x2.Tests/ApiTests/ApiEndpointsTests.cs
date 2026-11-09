@@ -398,6 +398,97 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Afastamento_QuandoAtingeLimiteFolgasESemFreelance_DeveGerarAlertaDesfalque()
+    {
+        // 1. Criar Setor com limite de 1 folga
+        var setor = new Setor { Nome = "Padaria", MaxFolgasSimultaneas = 1 };
+        var sResp = await _client.PostAsJsonAsync("/api/setores", setor);
+        var createdS = await sResp.Content.ReadFromJsonAsync<Setor>();
+
+        // 2. Criar 2 colaboradores
+        var colab1 = new Colaborador { Nome = "Ana", SetorId = createdS!.Id };
+        var c1Resp = await _client.PostAsJsonAsync("/api/colaboradores", colab1);
+        var createdC1 = await c1Resp.Content.ReadFromJsonAsync<Colaborador>();
+
+        var colab2 = new Colaborador { Nome = "Beto", SetorId = createdS.Id };
+        var c2Resp = await _client.PostAsJsonAsync("/api/colaboradores", colab2);
+        var createdC2 = await c2Resp.Content.ReadFromJsonAsync<Colaborador>();
+
+        // 3. Gerar escala para Outubro/2026
+        var gResp = await _client.PostAsJsonAsync("/api/escala/gerar", new { Ano = 2026, Mes = 10 });
+        Assert.Equal(HttpStatusCode.OK, gResp.StatusCode);
+
+        // 4. Obter escala
+        var escalaDoc = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/10");
+        var dias = escalaDoc!.RootElement.GetProperty("dias").EnumerateArray().ToList();
+
+        // Encontrar um dia onde Ana está de folga e Beto trabalhando
+        string targetData = "";
+        int diaBetoId = 0;
+        foreach (var d in dias.Where(x => x.GetProperty("colaboradorId").GetInt32() == createdC1!.Id))
+        {
+            if (d.GetProperty("tipo").GetString() == "Folga")
+            {
+                var dt = d.GetProperty("data").GetString()!;
+                var dBeto = dias.FirstOrDefault(x => x.GetProperty("colaboradorId").GetInt32() == createdC2!.Id && x.GetProperty("data").GetString() == dt);
+                if (dBeto.ValueKind != System.Text.Json.JsonValueKind.Undefined && dBeto.GetProperty("tipo").GetString() == "Trabalho")
+                {
+                    targetData = dt;
+                    diaBetoId = dBeto.GetProperty("id").GetInt32();
+                    break;
+                }
+            }
+        }
+
+        Assert.NotEmpty(targetData);
+        Assert.True(diaBetoId > 0);
+
+        // 5. Ajustar Beto para Afastamento (atestado) sem freelancer
+        var ajResp = await _client.PostAsJsonAsync("/api/escala/ajustar-dia", new
+        {
+            EscalaDiaId = diaBetoId,
+            Tipo = "Afastamento",
+            MotivoAfastamento = "Atestado Médico"
+        });
+        Assert.Equal(HttpStatusCode.OK, ajResp.StatusCode);
+
+        // 6. Consultar a escala e verificar que o alerta de desfalque foi gerado para targetData
+        var escalaAtualizada = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/10");
+        var alertas = escalaAtualizada!.RootElement.GetProperty("alertas").EnumerateArray().ToList();
+
+        var alertaAfastamento = alertas.FirstOrDefault(a => 
+            a.GetProperty("data").GetString() == targetData && 
+            a.GetProperty("setorId").GetInt32() == createdS.Id);
+
+        Assert.True(alertaAfastamento.ValueKind != System.Text.Json.JsonValueKind.Undefined, 
+            $"Deveria ter gerado alerta de desfalque para a data {targetData} com afastamento sem cobertura e folga no teto.");
+
+        Assert.Contains("afastamento", alertaAfastamento.GetProperty("mensagem").GetString()!.ToLower());
+
+        // 7. Criar e alocar freelancer para cobrir o Beto
+        var free = new Freelancer { Nome = "Freelance Apoio", SetorAptidaoId = createdS.Id, ValorDiaria = 120 };
+        var fResp = await _client.PostAsJsonAsync("/api/freelancers", free);
+        var createdFree = await fResp.Content.ReadFromJsonAsync<Freelancer>();
+
+        var alocarResp = await _client.PostAsJsonAsync("/api/escala/alocar-freelancer", new
+        {
+            EscalaDiaId = diaBetoId,
+            FreelancerId = createdFree!.Id
+        });
+        Assert.Equal(HttpStatusCode.OK, alocarResp.StatusCode);
+
+        // 8. O alerta para targetData deve desaparecer
+        var escalaComFree = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/10");
+        var alertasComFree = escalaComFree!.RootElement.GetProperty("alertas").EnumerateArray().ToList();
+        var alertaAposFree = alertasComFree.FirstOrDefault(a => 
+            a.GetProperty("data").GetString() == targetData && 
+            a.GetProperty("setorId").GetInt32() == createdS.Id);
+
+        Assert.True(alertaAposFree.ValueKind == System.Text.Json.JsonValueKind.Undefined,
+            "Alerta de desfalque deveria sumir após alocação do freelancer de cobertura.");
+    }
+
+    [Fact]
     public async Task StaticFiles_ShouldServeCssStyles()
     {
         var response = await _client.GetAsync("/css/styles.css");
