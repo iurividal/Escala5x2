@@ -209,6 +209,10 @@
         btnToggleSidebar: document.getElementById('btnToggleSidebar'),
         btnDrawerMobile: document.getElementById('btnDrawerMobile'),
         currentPageTitle: document.getElementById('currentPageTitle'),
+        btnToggleTheme: document.getElementById('btnToggleTheme'),
+        themeToggleIcon: document.getElementById('themeToggleIcon'),
+        themeToggleText: document.getElementById('themeToggleText'),
+        selectSetorImpressao: document.getElementById('selectSetorImpressao'),
         headerEmpresaNome: document.getElementById('headerEmpresaNome'),
         headerEmpresaSegmento: document.getElementById('headerEmpresaSegmento'),
         selectMes: document.getElementById('selectMes'),
@@ -344,6 +348,10 @@
     // Initialization & Data Loading
     // =========================================================================
     async function init() {
+        // Light Theme is Default (or restore saved preference)
+        const savedTheme = localStorage.getItem('escalalab_theme') || 'light';
+        applyTheme(savedTheme);
+
         setupTabs();
         setupControls();
         setupModals();
@@ -415,9 +423,77 @@
     }
 
     // =========================================================================
-    // Header Controls
+    // Header Controls & Theme
     // =========================================================================
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('escalalab_theme', 'dark');
+            if (el.themeToggleIcon) el.themeToggleIcon.textContent = '☀️';
+            if (el.themeToggleText) el.themeToggleText.textContent = 'Tema Claro';
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem('escalalab_theme', 'light');
+            if (el.themeToggleIcon) el.themeToggleIcon.textContent = '🌙';
+            if (el.themeToggleText) el.themeToggleText.textContent = 'Tema Escuro';
+        }
+    }
+
+    function toggleTheme() {
+        const current = localStorage.getItem('escalalab_theme') || 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        showToast(`Tema alterado para: ${next === 'dark' ? 'Escuro' : 'Claro'}`, 'info');
+    }
+
+    window.imprimirSetor = function(setorId) {
+        if (el.selectSetorImpressao) {
+            el.selectSetorImpressao.value = String(setorId);
+        }
+        window.executarImpressao(setorId);
+    };
+
+    window.executarImpressao = function(filtroSetorId) {
+        const setorId = filtroSetorId || (el.selectSetorImpressao ? el.selectSetorImpressao.value : 'all');
+        const sectorBlocks = document.querySelectorAll('.scale-sector-block');
+
+        let setorAlvoNome = null;
+        sectorBlocks.forEach(block => {
+            const blockSetorId = block.getAttribute('data-setor-id');
+            if (setorId !== 'all' && blockSetorId !== String(setorId)) {
+                block.classList.add('print-sector-hidden');
+            } else {
+                block.classList.remove('print-sector-hidden');
+                if (setorId !== 'all') {
+                    setorAlvoNome = block.getAttribute('data-setor-nome');
+                }
+            }
+        });
+
+        // Atualizar subtítulo de impressão com setor filtrado ou todos
+        const mesNome = MONTHS[state.mes - 1] || state.mes;
+        const dataHoje = new Date().toLocaleDateString('pt-BR');
+        const empNome = state.empresa ? (state.empresa.nome || 'EscalaLab') : 'EscalaLab';
+
+        if (el.printSubtitle) {
+            if (setorId !== 'all' && setorAlvoNome) {
+                el.printSubtitle.textContent = `Setor: ${setorAlvoNome} • Empresa: ${empNome} • Competência: ${mesNome}/${state.ano} • Emitido em: ${dataHoje}`;
+            } else {
+                el.printSubtitle.textContent = `Todos os Setores • Empresa: ${empNome} • Competência: ${mesNome}/${state.ano} • Emitido em: ${dataHoje}`;
+            }
+        }
+
+        // Se chamado por clique direto, abre o diálogo de impressão
+        if (arguments.length === 0 || arguments[1] !== false) {
+            try { window.print(); } catch (_) {}
+        }
+    };
+
     function setupControls() {
+        if (el.btnToggleTheme) {
+            el.btnToggleTheme.addEventListener('click', toggleTheme);
+        }
+
         el.selectMes.addEventListener('change', () => {
             state.mes = parseInt(el.selectMes.value, 10);
         });
@@ -428,7 +504,11 @@
 
         el.btnCarregarEscala.addEventListener('click', carregarEscala);
         el.btnGerarEscala.addEventListener('click', gerarEscala);
-        el.btnImprimir.addEventListener('click', () => window.print());
+        el.btnImprimir.addEventListener('click', () => window.executarImpressao());
+
+        window.addEventListener('afterprint', () => {
+            document.querySelectorAll('.scale-sector-block').forEach(b => b.classList.remove('print-sector-hidden'));
+        });
     }
 
     // =========================================================================
@@ -1080,23 +1160,38 @@
             ? '0 alertas pendentes'
             : `${violacoesCount} desfalque(s) detectado(s)`;
 
+        // Atualizar seletor de impressão de setores
+        if (el.selectSetorImpressao) {
+            const currentVal = el.selectSetorImpressao.value || 'all';
+            el.selectSetorImpressao.innerHTML = '<option value="all">🖨️ Todos os Setores</option>' +
+                scaleData.setores.map(s => `<option value="${s.setorId}">Setor: ${s.setorNome}</option>`).join('');
+            if (scaleData.setores.some(s => String(s.setorId) === currentVal)) {
+                el.selectSetorImpressao.value = currentVal;
+            } else {
+                el.selectSetorImpressao.value = 'all';
+            }
+        }
+
         // Build HTML for Sectors
         let html = '';
 
         scaleData.setores.forEach(setor => {
             html += `
-                <div class="scale-sector-block">
+                <div class="scale-sector-block" data-setor-id="${setor.setorId}" data-setor-nome="${setor.setorNome}">
                     <div class="sector-header">
                         <div class="sector-title">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                             ${setor.setorNome}
                             <span class="sector-badge">Teto de Folgas: ${setor.maxFolgasSimultaneas}</span>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.75rem;">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="window.abrirModalNovoReforco(${setor.setorId}, '${setor.setorNome}')" style="font-size: 0.72rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="window.imprimirSetor(${setor.setorId})" style="font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" title="Imprimir apenas este setor">
+                                🖨️ Imprimir Setor
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="window.abrirModalNovoReforco(${setor.setorId}, '${setor.setorNome}')" style="font-size: 0.72rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;">
                                 <span style="color: #06b6d4; font-weight: 800;">⚡</span> + Reforço Freelancer
                             </button>
-                            <span class="text-muted" style="font-size: 0.8rem;">
+                            <span class="text-muted" style="font-size: 0.75rem;">
                                 ${setor.colaboradores ? setor.colaboradores.length : 0} Colaborador(es)
                             </span>
                         </div>
@@ -1116,7 +1211,7 @@
                                 </tr>
                                 <tr>
                                     <th class="col-colab">Colaborador</th>
-                                    <th class="col-totals">Totais</th>
+                                    <th class="col-totals">Totais & Horas/Sem.</th>
                                     ${diasMesArray.map(d => `
                                         <th class="${d.isSunday ? 'is-sunday' : ''} ${d.isEndOfWeek ? 'week-separator-border' : ''}">
                                             <span class="th-day">${String(d.dia).padStart(2, '0')}</span>
@@ -1135,6 +1230,19 @@
                     diasMap[d.data] = d;
                 });
 
+                // Horas semanais individuais para este colaborador
+                const horasSemanas = semanas.map(sem => {
+                    const totHorasSem = sem.dias.reduce((acc, d) => {
+                        const diaDto = diasMap[d.dataStr];
+                        return acc + ((diaDto && diaDto.horas) || 0);
+                    }, 0);
+                    return {
+                        index: sem.index,
+                        horas: totHorasSem,
+                        title: `Semana ${sem.index} (Dia ${String(sem.dias[0].dia).padStart(2, '0')} a ${String(sem.dias[sem.dias.length - 1].dia).padStart(2, '0')}): ${totHorasSem.toFixed(1)}h trabalhadas`
+                    };
+                });
+
                 html += `
                     <tr>
                         <td class="cell-colab">
@@ -1142,8 +1250,16 @@
                             <div class="colab-sub">${colab.matricula ? 'Mat: ' + colab.matricula : 'ID: ' + colab.colaboradorId}</div>
                         </td>
                         <td class="cell-totals">
-                            <div><strong>${colab.totalFolgas}F</strong> | <span style="color: #c084fc;">${colab.domingosFolga}D</span></div>
-                            <div class="text-muted">${(colab.totalHoras || 0).toFixed(0)}h</div>
+                            <div class="totals-folgas">
+                                <strong>${colab.totalFolgas}F</strong> | <span class="badge-dm-text">${colab.domingosFolga}DSR</span>
+                            </div>
+                            <div class="weekly-hours-grid">
+                                ${horasSemanas.map(hs => `
+                                    <span class="weekly-chip" title="${hs.title}">
+                                        <span class="chip-label">S${hs.index}:</span><span class="chip-val">${hs.horas.toFixed(0)}h</span>
+                                    </span>
+                                `).join('')}
+                            </div>
                         </td>
                 `;
 

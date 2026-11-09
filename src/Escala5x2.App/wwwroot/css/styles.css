@@ -1,20 +1,68 @@
 /* ==========================================================================
    Tabela Periódica das Escalas 5x2 - Stylesheet
-   Space Dark Theme & High-Precision Chemical Grid
+   Space Dark Theme & Clean Light Theme (Light is Default)
    ========================================================================== */
 
 :root {
+    --theme: light;
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-sidebar: #ffffff;
+    --border-color: #e2e8f0;
+    --border-subtle: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    /* Element Family Colors (Light Theme Default) */
+    --color-tr: #059669; /* Trabalho (Emerald) */
+    --color-tr-bg: #ecfdf5;
+    --color-tr-border: #a7f3d0;
+
+    --color-fo: #2563eb; /* Folga Comum (Blue) */
+    --color-fo-bg: #eff6ff;
+    --color-fo-border: #bfdbfe;
+
+    --color-dm: #7c3aed; /* Descanso Semanal Remunerado (Purple) */
+    --color-dm-bg: #faf5ff;
+    --color-dm-border: #ddd6fe;
+
+    --color-fe: #d97706; /* Feriado (Amber) */
+    --color-fe-bg: #fffbeb;
+    --color-fe-border: #fde68a;
+
+    --color-af: #db2777; /* Afastamento (Pink) */
+    --color-af-bg: #fdf2f8;
+    --color-af-border: #fbcfe8;
+
+    --color-fr: #0891b2; /* Reforço Freelancer (Cyan/Teal) */
+    --color-fr-bg: #ecfeff;
+    --color-fr-border: #a5f3fc;
+
+    --color-danger: #dc2626;
+    --color-danger-bg: #fef2f2;
+    --color-danger-border: #fecaca;
+
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+[data-theme="dark"] {
+    --theme: dark;
     --bg-primary: #0c0f17;
     --bg-secondary: #141926;
     --bg-tertiary: #1c2236;
     --bg-card: #161d2f;
+    --bg-sidebar: #0f1422;
     --border-color: #27314d;
     --border-subtle: #1e263d;
     --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
     --text-muted: #64748b;
 
-    /* Element Family Colors */
+    /* Element Family Colors (Dark Theme) */
     --color-tr: #10b981; /* Trabalho (Green) */
     --color-tr-bg: rgba(16, 185, 129, 0.12);
     --color-tr-border: rgba(16, 185, 129, 0.4);
@@ -23,7 +71,7 @@
     --color-fo-bg: rgba(59, 130, 246, 0.12);
     --color-fo-border: rgba(59, 130, 246, 0.4);
 
-    --color-dm: #a855f7; /* Folga Domingo (Purple) */
+    --color-dm: #a855f7; /* Descanso Semanal Remunerado (Purple) */
     --color-dm-bg: rgba(168, 85, 247, 0.14);
     --color-dm-border: rgba(168, 85, 247, 0.45);
 
@@ -42,9 +90,6 @@
     --color-danger: #ef4444;
     --color-danger-bg: rgba(239, 68, 68, 0.15);
     --color-danger-border: rgba(239, 68, 68, 0.5);
-
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
 * {
@@ -107,7 +152,7 @@ body {
 
 .saas-sidebar {
     width: 260px;
-    background-color: #0f1422;
+    background-color: var(--bg-sidebar);
     border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -156,22 +201,26 @@ body {
     font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: #f1f5f9;
+    color: var(--text-primary);
     line-height: 1.2;
 }
 
 .brand-subtitle {
     font-size: 0.75rem;
-    color: #38bdf8;
+    color: #0284c7;
     font-family: 'JetBrains Mono', monospace;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
+[data-theme="dark"] .brand-subtitle {
+    color: #38bdf8;
+}
+
 .sidebar-company {
     padding: 0.85rem 1rem;
     border-bottom: 1px solid var(--border-color);
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--bg-tertiary);
 }
 
 .company-badge-box {
@@ -196,7 +245,7 @@ body {
 
 .company-details strong {
     font-size: 0.85rem;
-    color: #f8fafc;
+    color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -245,15 +294,21 @@ body {
 }
 
 .nav-item:hover {
-    color: #f1f5f9;
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
 }
 
 .nav-item.active {
+    color: #0284c7;
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.3);
+    font-weight: 600;
+}
+
+[data-theme="dark"] .nav-item.active {
     color: #38bdf8;
     background: rgba(56, 189, 248, 0.12);
     border-color: rgba(56, 189, 248, 0.3);
-    font-weight: 600;
 }
 
 .nav-icon {
@@ -266,7 +321,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    background: #0b0f19;
+    background: var(--bg-tertiary);
 }
 
 .system-status-indicator {
@@ -306,8 +361,8 @@ body {
 }
 
 .btn-icon-toggle:hover {
-    color: #f1f5f9;
-    border-color: #475569;
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
 }
 
 /* SaaS Main Content Area */
@@ -352,7 +407,7 @@ body {
 .topbar-page-title {
     font-size: 1.15rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: var(--text-primary);
 }
 
 .app-header {
@@ -692,13 +747,20 @@ body {
 }
 
 .th-semana {
+    background: #eef2ff !important;
+    color: #4338ca !important;
+    border: 1px solid #c7d2fe !important;
+    border-bottom: 2px solid #6366f1 !important;
+    text-align: left !important;
+    padding-left: 12px !important;
+    white-space: nowrap !important;
+}
+
+[data-theme="dark"] .th-semana {
     background: linear-gradient(180deg, rgba(99, 102, 241, 0.22) 0%, rgba(99, 102, 241, 0.08) 100%) !important;
     color: #a5b4fc !important;
     border: 1px solid rgba(99, 102, 241, 0.45) !important;
     border-bottom: 2px solid rgba(99, 102, 241, 0.6) !important;
-    text-align: left !important;
-    padding-left: 12px !important;
-    white-space: nowrap !important;
 }
 
 .week-separator-border {
@@ -712,10 +774,14 @@ body {
     right: -3px;
     bottom: -2px;
     width: 3px;
-    background: rgba(99, 102, 241, 0.55);
+    background: #818cf8;
     border-radius: 2px;
     pointer-events: none;
     z-index: 2;
+}
+
+[data-theme="dark"] .week-separator-border::after {
+    background: rgba(99, 102, 241, 0.55);
 }
 
 /* Header Columns */
@@ -742,14 +808,15 @@ body {
 }
 
 .scale-table th.col-totals {
-    min-width: 90px;
+    min-width: 145px;
+    max-width: 175px;
     text-align: center;
 }
 
 .scale-table th.is-sunday {
-    background-color: rgba(168, 85, 247, 0.15);
-    color: #d8b4fe;
-    border: 1px solid rgba(168, 85, 247, 0.3);
+    background-color: var(--color-dm-bg);
+    color: var(--color-dm);
+    border: 1px solid var(--color-dm-border);
 }
 
 .th-day {
@@ -799,6 +866,61 @@ body {
     text-align: center;
     font-size: 0.72rem;
     font-family: var(--font-mono);
+}
+
+.totals-folgas {
+    font-size: 0.76rem;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.badge-dm-text {
+    color: var(--color-dm);
+    font-weight: 600;
+}
+
+.weekly-hours-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+}
+
+.weekly-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 1px 3px;
+    font-size: 0.64rem;
+    font-family: var(--font-mono);
+    line-height: 1.1;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+}
+
+.weekly-chip:hover {
+    border-color: #6366f1;
+    color: var(--text-primary);
+}
+
+.weekly-chip .chip-label {
+    font-weight: 700;
+    color: #4f46e5;
+}
+
+.weekly-chip .chip-val {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .weekly-chip .chip-label {
+    color: #a5b4fc;
 }
 
 /* ==========================================================================
@@ -1363,10 +1485,16 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25) !important;
+    border-radius: 14px !important;
+}
+
+[data-theme="dark"] .dialog-card {
     background: #131826 !important;
     border: 1px solid rgba(99, 102, 241, 0.35) !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 35px rgba(99, 102, 241, 0.2) !important;
-    border-radius: 14px !important;
 }
 
 .dialog-icon-wrapper {
@@ -1653,9 +1781,45 @@ body {
         color: #0f172a !important;
         border: 1px solid #94a3b8 !important;
         text-align: center !important;
-        padding: 2px !important;
-        width: 55px !important;
+        padding: 1px 2px !important;
+        width: 70px !important;
+        font-size: 6pt !important;
+    }
+
+    .totals-folgas {
         font-size: 6.5pt !important;
+        font-weight: 800 !important;
+        margin-bottom: 1px !important;
+    }
+
+    .weekly-hours-grid {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 1px !important;
+        justify-content: center !important;
+    }
+
+    .weekly-chip {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 0 2px !important;
+        font-size: 5.5pt !important;
+        line-height: 1 !important;
+    }
+
+    .weekly-chip .chip-label {
+        font-weight: 800 !important;
+        color: #4338ca !important;
+    }
+
+    .weekly-chip .chip-val {
+        font-weight: 700 !important;
+        color: #0f172a !important;
+    }
+
+    /* Print Filtering: Hide non-selected sectors */
+    .print-sector-hidden {
+        display: none !important;
     }
 
     .th-day {
