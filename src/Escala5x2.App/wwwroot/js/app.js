@@ -1092,8 +1092,13 @@
                             ${setor.setorNome}
                             <span class="sector-badge">Teto de Folgas: ${setor.maxFolgasSimultaneas}</span>
                         </div>
-                        <div class="text-muted" style="font-size: 0.8rem;">
-                            ${setor.colaboradores ? setor.colaboradores.length : 0} Colaborador(es)
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="window.abrirModalNovoReforco(${setor.setorId}, '${setor.setorNome}')" style="font-size: 0.72rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px;">
+                                <span style="color: #06b6d4; font-weight: 800;">⚡</span> + Reforço Freelancer
+                            </button>
+                            <span class="text-muted" style="font-size: 0.8rem;">
+                                ${setor.colaboradores ? setor.colaboradores.length : 0} Colaborador(es)
+                            </span>
                         </div>
                     </div>
 
@@ -1156,6 +1161,69 @@
                 html += `</tr>`;
             });
 
+            // Linhas de Reforço Operacional (Freelancers Adicionais no Setor)
+            const setorReforcos = (scaleData.reforcos || []).filter(r => r.setorId === setor.setorId);
+            if (setorReforcos.length > 0) {
+                const reforcosPorFreelancer = {};
+                setorReforcos.forEach(r => {
+                    reforcosPorFreelancer[r.freelancerId] = reforcosPorFreelancer[r.freelancerId] || [];
+                    reforcosPorFreelancer[r.freelancerId].push(r);
+                });
+
+                Object.values(reforcosPorFreelancer).forEach(listaReforcos => {
+                    const primeiro = listaReforcos[0];
+                    const freeNome = primeiro.freelancerNome || `Freelancer #${primeiro.freelancerId}`;
+                    const valorDiaria = primeiro.valorDiaria || 0;
+                    const totalDiarias = listaReforcos.length;
+                    const totalCusto = totalDiarias * valorDiaria;
+                    const reforcosMap = {};
+                    listaReforcos.forEach(r => { reforcosMap[r.data] = r; });
+
+                    html += `
+                        <tr class="row-reforco">
+                            <td class="cell-colab cell-colab-reforco">
+                                <div class="colab-name" style="color: #38bdf8;" title="Reforço Freelancer">${freeNome}</div>
+                                <div class="colab-sub" style="color: #06b6d4;">★ Apoio Freelancer</div>
+                            </td>
+                            <td class="cell-totals">
+                                <div style="color: #38bdf8; font-weight: 700;">${totalDiarias}D</div>
+                                <div class="text-muted" style="font-size: 0.65rem;">R$ ${totalCusto.toFixed(0)}</div>
+                            </td>
+                    `;
+
+                    diasMesArray.forEach(d => {
+                        const rf = reforcosMap[d.dataStr];
+                        const separatorClass = d.isEndOfWeek ? 'week-separator-border' : '';
+                        if (rf) {
+                            html += `
+                                <td class="${separatorClass}">
+                                    <div class="elem-cell elem-fr" onclick="window.confirmarRemocaoReforco(${rf.id}, '${freeNome}', '${d.dataStr}')" title="Reforço: ${freeNome} - Clique para remover">
+                                        <div class="elem-top">
+                                            <span class="elem-day-num">${String(d.dia).padStart(2, '0')}</span>
+                                            <span class="elem-hours">Free</span>
+                                        </div>
+                                        <div class="elem-symbol">Fr</div>
+                                        <div class="elem-bottom">
+                                            <span class="elem-label">REFORÇO</span>
+                                        </div>
+                                    </div>
+                                </td>
+                            `;
+                        } else {
+                            html += `
+                                <td class="${separatorClass}">
+                                    <div class="elem-cell text-muted" style="opacity: 0.15; cursor: pointer;" onclick="window.abrirModalNovoReforco(${setor.setorId}, '${setor.setorNome}', '${d.dataStr}', ${primeiro.freelancerId})" title="Clique para agendar ${freeNome} neste dia">
+                                        ·
+                                    </div>
+                                </td>
+                            `;
+                        }
+                    });
+
+                    html += `</tr>`;
+                });
+            }
+
             // Sector Summary Row (Σ Folgas vs Max Teto)
             html += `
                 <tr class="row-summary">
@@ -1169,6 +1237,7 @@
                 let folgasCount = 0;
                 let afastamentosCount = 0;
                 let freelancersCount = 0;
+                let reforcosCount = 0;
 
                 (setor.colaboradores || []).forEach(colab => {
                     const diaDto = (colab.dias || []).find(x => x.data === d.dataStr);
@@ -1184,6 +1253,8 @@
                     }
                 });
 
+                reforcosCount = (scaleData.reforcos || []).filter(r => r.setorId === setor.setorId && r.data === d.dataStr).length;
+
                 const atingiuLimite = folgasCount >= setor.maxFolgasSimultaneas;
                 const temAfastamentoSemFree = (afastamentosCount > freelancersCount);
                 const isExceeded = (folgasCount > setor.maxFolgasSimultaneas) || (atingiuLimite && temAfastamentoSemFree);
@@ -1193,8 +1264,12 @@
                 let tooltip = `Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})`;
                 let displayVal = `${folgasCount}/${setor.maxFolgasSimultaneas}`;
                 if (afastamentosCount > 0) {
-                    tooltip += ` | Afastamentos: ${afastamentosCount} (Freelancers: ${freelancersCount})`;
+                    tooltip += ` | Afastamentos: ${afastamentosCount} (Cobertura: ${freelancersCount})`;
                     displayVal += ` +${afastamentosCount}Af`;
+                }
+                if (reforcosCount > 0) {
+                    tooltip += ` | Reforço Operacional: ${reforcosCount}`;
+                    displayVal += ` +${reforcosCount}Fr`;
                 }
 
                 html += `
@@ -1331,6 +1406,55 @@
             if (cellElem) {
                 cellElem.click();
             }
+        }
+    };
+
+    // =========================================================================
+    // Reforço Operacional Freelancer (Adição direta sem substituição)
+    // =========================================================================
+    window.abrirModalNovoReforco = function (setorId, setorNome, dataStr = null, freelancerId = null) {
+        document.getElementById('reforcoSetorId').value = setorId;
+        document.getElementById('reforcoSetorNome').textContent = setorNome;
+
+        const dataInput = document.getElementById('reforcoData');
+        if (dataStr) {
+            dataInput.value = dataStr;
+        } else {
+            const mesStr = String(state.mes).padStart(2, '0');
+            dataInput.value = `${state.ano}-${mesStr}-01`;
+        }
+
+        const freeSelect = document.getElementById('reforcoFreelancerId');
+        const setorFrees = (state.freelancers || []).filter(f => !f.setorId || f.setorId === setorId);
+        const listToUse = setorFrees.length > 0 ? setorFrees : (state.freelancers || []);
+        freeSelect.innerHTML = '<option value="">Selecione um freelancer...</option>' +
+            listToUse.map(f => `<option value="${f.id}">${f.nome} (R$ ${f.valorDiaria.toFixed(0)})</option>`).join('');
+
+        if (freelancerId) freeSelect.value = freelancerId;
+
+        const turnoSelect = document.getElementById('reforcoTurnoId');
+        turnoSelect.innerHTML = '<option value="">Turno Normal / Integral</option>' +
+            (state.turnos || []).map(t => `<option value="${t.id}">${t.nome} (${t.entrada} - ${t.saida})</option>`).join('');
+
+        const modal = document.getElementById('modalReforcoFreelancer');
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    };
+
+    window.confirmarRemocaoReforco = async function (reforcoId, freeNome, dataStr) {
+        const ok = await showModalConfirm(
+            'Remover Reforço Freelancer',
+            `Deseja remover o reforço de ${freeNome} no dia ${dataStr}?`,
+            { type: 'danger', confirmText: 'Sim, Remover' }
+        );
+        if (!ok) return;
+
+        try {
+            await apiRequest(`/api/escala/reforco/${reforcoId}`, 'DELETE');
+            showToast('Reforço operacional removido!', 'info');
+            await carregarEscala();
+        } catch (err) {
+            showToast('Erro ao remover reforço: ' + err.message, 'error');
         }
     };
 
@@ -1792,6 +1916,54 @@
         });
 
         el.btnCancelarFree.addEventListener('click', resetFreelancerForm);
+
+        // Form Reforço Freelancer
+        const formReforco = document.getElementById('formReforco');
+        if (formReforco) {
+            formReforco.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const setorId = parseInt(document.getElementById('reforcoSetorId').value, 10);
+                const data = document.getElementById('reforcoData').value;
+                const freelancerId = parseInt(document.getElementById('reforcoFreelancerId').value, 10);
+                const turnoId = parseInt(document.getElementById('reforcoTurnoId').value, 10) || null;
+                const obs = document.getElementById('reforcoObs').value.trim();
+
+                if (!state.escala || !state.escala.escalaMes) {
+                    showToast('Gere ou carregue a escala antes de adicionar reforço.', 'warning');
+                    return;
+                }
+
+                try {
+                    await apiRequest('/api/escala/reforco', 'POST', {
+                        escalaMesId: state.escala.escalaMes.id,
+                        setorId,
+                        freelancerId,
+                        data,
+                        turnoId,
+                        observacoes: obs
+                    });
+
+                    showToast('Reforço operacional adicionado com sucesso!', 'success');
+                    const modal = document.getElementById('modalReforcoFreelancer');
+                    modal.classList.remove('active');
+                    modal.style.display = 'none';
+                    await carregarEscala();
+                } catch (err) {
+                    showToast('Erro ao salvar reforço: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('btnCloseModalReforco')?.addEventListener('click', () => {
+                const modal = document.getElementById('modalReforcoFreelancer');
+                modal.classList.remove('active');
+                modal.style.display = 'none';
+            });
+            document.getElementById('btnCancelReforco')?.addEventListener('click', () => {
+                const modal = document.getElementById('modalReforcoFreelancer');
+                modal.classList.remove('active');
+                modal.style.display = 'none';
+            });
+        }
     }
 
     function resetSetorForm() {

@@ -489,6 +489,58 @@ public class ApiEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task ReforcoFreelancer_AdicionarEListar_DeveExibirReforcoComSucesso()
+    {
+        var setor = new Setor { Nome = "Cozinha Reforço", MaxFolgasSimultaneas = 2 };
+        var sResp = await _client.PostAsJsonAsync("/api/setores", setor);
+        var createdS = await sResp.Content.ReadFromJsonAsync<Setor>();
+
+        var colab = new Colaborador { Nome = "Cozinheiro 1", SetorId = createdS!.Id };
+        await _client.PostAsJsonAsync("/api/colaboradores", colab);
+
+        var free = new Freelancer { Nome = "Chef Apoio", SetorAptidaoId = createdS.Id, ValorDiaria = 200 };
+        var fResp = await _client.PostAsJsonAsync("/api/freelancers", free);
+        var createdF = await fResp.Content.ReadFromJsonAsync<Freelancer>();
+
+        // Gerar escala para Dezembro 2026
+        var gResp = await _client.PostAsJsonAsync("/api/escala/gerar", new { Ano = 2026, Mes = 12 });
+        Assert.Equal(HttpStatusCode.OK, gResp.StatusCode);
+
+        var escalaDoc = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/12");
+        var escalaMesId = escalaDoc!.RootElement.GetProperty("escalaMes").GetProperty("id").GetInt32();
+
+        // 1. Adicionar Reforço no sábado 2026-12-19
+        var reforcoPayload = new EscalaFreelancer
+        {
+            EscalaMesId = escalaMesId,
+            SetorId = createdS.Id,
+            FreelancerId = createdF!.Id,
+            Data = "2026-12-19",
+            Observacoes = "Pico de Natal"
+        };
+
+        var addResp = await _client.PostAsJsonAsync("/api/escala/reforco", reforcoPayload);
+        Assert.Equal(HttpStatusCode.OK, addResp.StatusCode);
+
+        // 2. Consultar escala e verificar que o reforço aparece
+        var escalaComReforco = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/12");
+        var reforcos = escalaComReforco!.RootElement.GetProperty("reforcos").EnumerateArray().ToList();
+        var rf = reforcos.FirstOrDefault(r => r.GetProperty("data").GetString() == "2026-12-19");
+        Assert.True(rf.ValueKind != System.Text.Json.JsonValueKind.Undefined);
+        Assert.Equal("Chef Apoio", rf.GetProperty("freelancerNome").GetString());
+
+        int rfId = rf.GetProperty("id").GetInt32();
+
+        // 3. Excluir reforço
+        var delResp = await _client.DeleteAsync($"/api/escala/reforco/{rfId}");
+        Assert.Equal(HttpStatusCode.OK, delResp.StatusCode);
+
+        var escalaPosDel = await _client.GetFromJsonAsync<System.Text.Json.JsonDocument>("/api/escala/2026/12");
+        var reforcosPosDel = escalaPosDel!.RootElement.GetProperty("reforcos").EnumerateArray().ToList();
+        Assert.DoesNotContain(reforcosPosDel, r => r.GetProperty("id").GetInt32() == rfId);
+    }
+
+    [Fact]
     public async Task StaticFiles_ShouldServeCssStyles()
     {
         var response = await _client.GetAsync("/css/styles.css");

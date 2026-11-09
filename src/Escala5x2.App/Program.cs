@@ -30,6 +30,7 @@ builder.Services.AddScoped<IColaboradorRepository, ColaboradorRepository>();
 builder.Services.AddScoped<IFeriadoRepository, FeriadoRepository>();
 builder.Services.AddScoped<IFreelancerRepository, FreelancerRepository>();
 builder.Services.AddScoped<IEscalaRepository, EscalaRepository>();
+builder.Services.AddScoped<IEscalaFreelancerRepository, EscalaFreelancerRepository>();
 builder.Services.AddScoped<IScaleGenerationEngine, ScaleGenerationEngine>();
 
 var app = builder.Build();

@@ -35,6 +35,10 @@
     --color-af-bg: rgba(236, 72, 153, 0.16);
     --color-af-border: rgba(236, 72, 153, 0.5);
 
+    --color-fr: #06b6d4; /* Reforço Freelancer (Cyan/Teal) */
+    --color-fr-bg: rgba(6, 182, 212, 0.16);
+    --color-fr-border: rgba(6, 182, 212, 0.5);
+
     --color-danger: #ef4444;
     --color-danger-bg: rgba(239, 68, 68, 0.15);
     --color-danger-border: rgba(239, 68, 68, 0.5);
@@ -867,6 +871,23 @@ body {
     box-shadow: 0 0 10px rgba(236, 72, 153, 0.35);
 }
 
+.elem-cell.elem-fr {
+    background: var(--color-fr-bg);
+    border-color: var(--color-fr-border);
+}
+.elem-cell.elem-fr:hover {
+    border-color: var(--color-fr);
+    box-shadow: 0 0 10px rgba(6, 182, 212, 0.45);
+}
+
+.row-reforco td {
+    background: rgba(6, 182, 212, 0.05);
+}
+
+.cell-colab-reforco {
+    border-left: 3px solid #06b6d4 !important;
+}
+
 /* Cell Contents */
 .elem-top {
     display: flex;
@@ -902,6 +923,7 @@ body {
 .elem-dm .elem-symbol { color: var(--color-dm); }
 .elem-fe .elem-symbol { color: var(--color-fe); }
 .elem-af .elem-symbol { color: var(--color-af); }
+.elem-fr .elem-symbol { color: var(--color-fr); }
 
 .elem-bottom {
     display: flex;
@@ -1534,6 +1556,7 @@ body {
     .p-badge.p-dm { background: #f3e8ff !important; color: #581c87 !important; border-color: #9333ea !important; }
     .p-badge.p-fe { background: #fef3c7 !important; color: #78350f !important; border-color: #d97706 !important; }
     .p-badge.p-af { background: #fee2e2 !important; color: #7f1d1d !important; border-color: #dc2626 !important; }
+    .p-badge.p-fr { background: #cffafe !important; color: #155e75 !important; border-color: #0891b2 !important; }
 
     /* Scale Sector Block & Table */
     .scale-sector-block {
@@ -1707,6 +1730,11 @@ body {
         border-color: #dc2626 !important;
     }
 
+    .elem-cell.elem-fr {
+        background: #cffafe !important;
+        border-color: #0891b2 !important;
+    }
+
     .elem-symbol {
         font-size: 8.5pt !important;
         font-weight: 900 !important;
@@ -1719,6 +1747,7 @@ body {
     .elem-dm .elem-symbol { color: #581c87 !important; }
     .elem-fe .elem-symbol { color: #78350f !important; }
     .elem-af .elem-symbol { color: #7f1d1d !important; }
+    .elem-fr .elem-symbol { color: #155e75 !important; }
 
     .elem-hours {
         font-size: 5pt !important;

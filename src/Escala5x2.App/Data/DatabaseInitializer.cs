@@ -104,10 +104,26 @@ public static class DatabaseInitializer
                 FOREIGN KEY (FreelancerId) REFERENCES Freelancer(Id)
             );
 
+            CREATE TABLE IF NOT EXISTS EscalaFreelancer (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                EscalaMesId INTEGER NOT NULL,
+                SetorId INTEGER NOT NULL,
+                FreelancerId INTEGER NOT NULL,
+                Data TEXT NOT NULL,
+                TurnoId INTEGER,
+                Observacoes TEXT,
+                FOREIGN KEY (EscalaMesId) REFERENCES EscalaMes(Id) ON DELETE CASCADE,
+                FOREIGN KEY (SetorId) REFERENCES Setor(Id),
+                FOREIGN KEY (FreelancerId) REFERENCES Freelancer(Id),
+                FOREIGN KEY (TurnoId) REFERENCES Turno(Id)
+            );
+
             CREATE INDEX IF NOT EXISTS IX_Colaborador_SetorId ON Colaborador(SetorId);
             CREATE INDEX IF NOT EXISTS IX_EscalaMes_Ano_Mes ON EscalaMes(Ano, Mes);
             CREATE INDEX IF NOT EXISTS IX_EscalaDia_EscalaMesId ON EscalaDia(EscalaMesId);
             CREATE INDEX IF NOT EXISTS IX_EscalaDia_Colaborador_Data ON EscalaDia(ColaboradorId, Data);
+            CREATE INDEX IF NOT EXISTS IX_EscalaFreelancer_Mes_Setor ON EscalaFreelancer(EscalaMesId, SetorId);
+            CREATE INDEX IF NOT EXISTS IX_EscalaFreelancer_Data ON EscalaFreelancer(Data);
             CREATE INDEX IF NOT EXISTS IX_Feriado_Data ON Feriado(Data);
             """;
 

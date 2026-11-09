@@ -138,3 +138,20 @@ public class EscalaDia
     public string? TurnoNome { get; set; }
     public string? FreelancerNome { get; set; }
 }
+
+public class EscalaFreelancer
+{
+    public int Id { get; set; }
+    public int EscalaMesId { get; set; }
+    public int SetorId { get; set; }
+    public int FreelancerId { get; set; }
+    public string Data { get; set; } = string.Empty;
+    public int? TurnoId { get; set; }
+    public string? Observacoes { get; set; }
+
+    public string? FreelancerNome { get; set; }
+    public string? FreelancerTelefone { get; set; }
+    public decimal ValorDiaria { get; set; }
+    public string? SetorNome { get; set; }
+    public string? TurnoNome { get; set; }
+}

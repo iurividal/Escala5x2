@@ -680,3 +680,84 @@ public class EscalaRepository : IEscalaRepository
         return rows > 0;
     }
 }
+
+public interface IEscalaFreelancerRepository
+{
+    Task<IEnumerable<EscalaFreelancer>> GetByEscalaMesIdAsync(int escalaMesId);
+    Task<EscalaFreelancer?> GetByIdAsync(int id);
+    Task<int> AddAsync(EscalaFreelancer reforco);
+    Task<bool> DeleteAsync(int id);
+    Task<bool> DeleteByEscalaMesIdAsync(int escalaMesId);
+}
+
+public class EscalaFreelancerRepository : IEscalaFreelancerRepository
+{
+    private readonly IDbConnectionFactory _connectionFactory;
+
+    public EscalaFreelancerRepository(IDbConnectionFactory connectionFactory)
+    {
+        _connectionFactory = connectionFactory;
+    }
+
+    public async Task<IEnumerable<EscalaFreelancer>> GetByEscalaMesIdAsync(int escalaMesId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        const string sql = """
+            SELECT ef.Id, ef.EscalaMesId, ef.SetorId, ef.FreelancerId, ef.Data, ef.TurnoId, ef.Observacoes,
+                   f.Nome AS FreelancerNome, f.Telefone AS FreelancerTelefone, f.ValorDiaria,
+                   s.Nome AS SetorNome, t.Nome AS TurnoNome
+            FROM EscalaFreelancer ef
+            LEFT JOIN Freelancer f ON ef.FreelancerId = f.Id
+            LEFT JOIN Setor s ON ef.SetorId = s.Id
+            LEFT JOIN Turno t ON ef.TurnoId = t.Id
+            WHERE ef.EscalaMesId = @EscalaMesId
+            ORDER BY ef.Data, f.Nome;
+            """;
+        return await connection.QueryAsync<EscalaFreelancer>(sql, new { EscalaMesId = escalaMesId });
+    }
+
+    public async Task<EscalaFreelancer?> GetByIdAsync(int id)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        const string sql = """
+            SELECT ef.Id, ef.EscalaMesId, ef.SetorId, ef.FreelancerId, ef.Data, ef.TurnoId, ef.Observacoes,
+                   f.Nome AS FreelancerNome, f.Telefone AS FreelancerTelefone, f.ValorDiaria,
+                   s.Nome AS SetorNome, t.Nome AS TurnoNome
+            FROM EscalaFreelancer ef
+            LEFT JOIN Freelancer f ON ef.FreelancerId = f.Id
+            LEFT JOIN Setor s ON ef.SetorId = s.Id
+            LEFT JOIN Turno t ON ef.TurnoId = t.Id
+            WHERE ef.Id = @Id;
+            """;
+        return await connection.QueryFirstOrDefaultAsync<EscalaFreelancer>(sql, new { Id = id });
+    }
+
+    public async Task<int> AddAsync(EscalaFreelancer reforco)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        const string sql = """
+            INSERT INTO EscalaFreelancer (EscalaMesId, SetorId, FreelancerId, Data, TurnoId, Observacoes)
+            VALUES (@EscalaMesId, @SetorId, @FreelancerId, @Data, @TurnoId, @Observacoes);
+            SELECT last_insert_rowid();
+            """;
+        var id = await connection.ExecuteScalarAsync<int>(sql, reforco);
+        reforco.Id = id;
+        return id;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        const string sql = "DELETE FROM EscalaFreelancer WHERE Id = @Id;";
+        var rows = await connection.ExecuteAsync(sql, new { Id = id });
+        return rows > 0;
+    }
+
+    public async Task<bool> DeleteByEscalaMesIdAsync(int escalaMesId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        const string sql = "DELETE FROM EscalaFreelancer WHERE EscalaMesId = @EscalaMesId;";
+        var rows = await connection.ExecuteAsync(sql, new { EscalaMesId = escalaMesId });
+        return rows > 0;
+    }
+}

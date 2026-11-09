@@ -338,7 +338,8 @@ public static class ApiEndpoints
             IColaboradorRepository colabRepo,
             ISetorRepository setorRepo,
             ITurnoRepository turnoRepo,
-            IFeriadoRepository feriadoRepo) =>
+            IFeriadoRepository feriadoRepo,
+            IEscalaFreelancerRepository escalaFreeRepo) =>
         {
             var escalaMes = await escalaRepo.GetEscalaMesAsync(ano, mes);
             if (escalaMes == null)
@@ -351,6 +352,7 @@ public static class ApiEndpoints
             var turnos = (await turnoRepo.GetAllAsync()).ToDictionary(t => t.Id, t => t);
             var setores = (await setorRepo.GetAllAsync()).ToDictionary(s => s.Id, s => s);
             var feriados = (await feriadoRepo.GetByAnoMesAsync(ano, mes)).ToList();
+            var reforcos = (await escalaFreeRepo.GetByEscalaMesIdAsync(escalaMes.Id)).ToList();
 
             var diasDto = dias.Select(d => ToEscalaDiaDto(d, colabsMap: colabs, turnosMap: turnos, setoresMap: setores)).ToList();
             var setoresGrouped = GroupBySetor(diasDto, setores, colabs);
@@ -362,8 +364,35 @@ public static class ApiEndpoints
                 escalaMes,
                 dias = diasDto,
                 setores = setoresGrouped,
+                reforcos,
                 alertas
             });
+        });
+
+        // POST /api/escala/reforco
+        api.MapPost("/escala/reforco", async (
+            EscalaFreelancer reforco,
+            IEscalaFreelancerRepository escalaFreeRepo) =>
+        {
+            if (reforco.FreelancerId <= 0 || reforco.SetorId <= 0 || string.IsNullOrWhiteSpace(reforco.Data))
+            {
+                return Results.BadRequest(new { success = false, mensagem = "Dados incompletos para inclusão do reforço." });
+            }
+
+            var id = await escalaFreeRepo.AddAsync(reforco);
+            var created = await escalaFreeRepo.GetByIdAsync(id);
+            return Results.Ok(new { success = true, reforco = created });
+        });
+
+        // DELETE /api/escala/reforco/{id}
+        api.MapDelete("/escala/reforco/{id:int}", async (
+            int id,
+            IEscalaFreelancerRepository escalaFreeRepo) =>
+        {
+            var deleted = await escalaFreeRepo.DeleteAsync(id);
+            return deleted
+                ? Results.Ok(new { success = true })
+                : Results.NotFound(new { success = false, mensagem = "Reforço não encontrado." });
         });
 
         // POST /api/escala/ajustar-dia
