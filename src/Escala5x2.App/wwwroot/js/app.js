@@ -62,6 +62,145 @@
     }
 
     // =========================================================================
+    // Modern Toast & Dialog Modal System (Substitutos de alert e confirm)
+    // =========================================================================
+    function showToast(message, type = 'info', duration = 3500) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const icons = {
+            success: '✓',
+            error: '✕',
+            warning: '⚠',
+            info: 'ℹ'
+        };
+
+        const item = document.createElement('div');
+        item.className = `toast-item toast-${type}`;
+        item.innerHTML = `
+            <span class="toast-icon">${icons[type] || 'ℹ'}</span>
+            <span class="toast-message">${message}</span>
+            <button type="button" class="toast-close" title="Fechar">&times;</button>
+        `;
+
+        item.querySelector('.toast-close').addEventListener('click', () => {
+            item.classList.add('toast-out');
+            setTimeout(() => item.remove(), 250);
+        });
+
+        container.appendChild(item);
+
+        setTimeout(() => {
+            if (item.parentElement) {
+                item.classList.add('toast-out');
+                setTimeout(() => item.remove(), 250);
+            }
+        }, duration);
+    }
+
+    function showModalConfirm(title, message, options = {}) {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('dialogModal');
+            const titleEl = document.getElementById('dialogTitle');
+            const msgEl = document.getElementById('dialogMessage');
+            const iconEl = document.getElementById('dialogIconWrapper');
+            const btnOk = document.getElementById('dialogBtnOk');
+            const btnCancel = document.getElementById('dialogBtnCancel');
+
+            if (!modal) {
+                resolve(confirm(message));
+                return;
+            }
+
+            titleEl.textContent = title || 'Confirmação';
+            msgEl.textContent = message || '';
+            btnOk.textContent = options.confirmText || 'Confirmar';
+            btnCancel.textContent = options.cancelText || 'Cancelar';
+            btnCancel.style.display = 'inline-flex';
+
+            const type = options.type || 'warning';
+            iconEl.className = `dialog-icon-wrapper dialog-icon-${type}`;
+            iconEl.innerHTML = options.icon || (type === 'danger' ? '🗑' : '⚠');
+
+            modal.style.display = 'flex';
+            modal.classList.add('active');
+
+            const cleanup = () => {
+                modal.classList.remove('active');
+                modal.style.display = 'none';
+                btnOk.removeEventListener('click', onOk);
+                btnCancel.removeEventListener('click', onCancel);
+            };
+
+            const onOk = () => {
+                cleanup();
+                resolve(true);
+            };
+
+            const onCancel = () => {
+                cleanup();
+                resolve(false);
+            };
+
+            btnOk.addEventListener('click', onOk);
+            btnCancel.addEventListener('click', onCancel);
+        });
+    }
+
+    function showModalAlert(title, message, type = 'info') {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('dialogModal');
+            const titleEl = document.getElementById('dialogTitle');
+            const msgEl = document.getElementById('dialogMessage');
+            const iconEl = document.getElementById('dialogIconWrapper');
+            const btnOk = document.getElementById('dialogBtnOk');
+            const btnCancel = document.getElementById('dialogBtnCancel');
+
+            if (!modal) {
+                alert(message);
+                resolve();
+                return;
+            }
+
+            titleEl.textContent = title || 'Aviso';
+            msgEl.textContent = message || '';
+            btnOk.textContent = 'OK';
+            btnCancel.style.display = 'none';
+
+            const icons = {
+                success: '✓',
+                danger: '✕',
+                error: '✕',
+                warning: '⚠',
+                info: 'ℹ'
+            };
+
+            iconEl.className = `dialog-icon-wrapper dialog-icon-${type === 'error' ? 'danger' : type}`;
+            iconEl.innerHTML = icons[type] || 'ℹ';
+
+            modal.style.display = 'flex';
+            modal.classList.add('active');
+
+            const cleanup = () => {
+                modal.classList.remove('active');
+                modal.style.display = 'none';
+                btnOk.removeEventListener('click', onOk);
+            };
+
+            const onOk = () => {
+                cleanup();
+                resolve();
+            };
+
+            btnOk.addEventListener('click', onOk);
+        });
+    }
+
+    window.showToast = showToast;
+    window.showModalConfirm = showModalConfirm;
+    window.showModalAlert = showModalAlert;
+
+    // =========================================================================
     // DOM Element Selectors
     // =========================================================================
     const el = {
@@ -390,10 +529,10 @@
                 horarioFechamento: horaFechamento,
                 abre
             });
-            alert('Horário salvo com sucesso!');
+            showToast('Horário salvo com sucesso!', 'success');
             await loadHorarios();
         } catch (err) {
-            alert('Erro ao salvar horário: ' + err.message);
+            showToast('Erro ao salvar horário: ' + err.message, 'error');
         }
     };
 
@@ -472,12 +611,18 @@
     };
 
     window.excluirSetor = async function (id) {
-        if (!confirm('Deseja realmente excluir este setor?')) return;
+        const ok = await showModalConfirm('Excluir Setor', 'Deseja realmente excluir este setor? Esta ação não poderá ser desfeita.', {
+            type: 'danger',
+            confirmText: 'Sim, Excluir'
+        });
+        if (!ok) return;
+
         try {
             await apiRequest(`/api/setores/${id}`, 'DELETE');
+            showToast('Setor excluído com sucesso!', 'success');
             await loadSetores();
         } catch (err) {
-            alert('Erro ao excluir setor: ' + err.message);
+            showToast('Erro ao excluir setor: ' + err.message, 'error');
         }
     };
 
@@ -576,12 +721,18 @@
     };
 
     window.excluirTurno = async function (id) {
-        if (!confirm('Deseja realmente excluir este turno?')) return;
+        const ok = await showModalConfirm('Excluir Turno', 'Deseja realmente excluir este turno de trabalho?', {
+            type: 'danger',
+            confirmText: 'Sim, Excluir'
+        });
+        if (!ok) return;
+
         try {
             await apiRequest(`/api/turnos/${id}`, 'DELETE');
+            showToast('Turno excluído com sucesso!', 'success');
             await loadTurnos();
         } catch (err) {
-            alert('Erro ao excluir turno: ' + err.message);
+            showToast('Erro ao excluir turno: ' + err.message, 'error');
         }
     };
 
@@ -655,12 +806,18 @@
     };
 
     window.excluirColaborador = async function (id) {
-        if (!confirm('Deseja realmente excluir este colaborador?')) return;
+        const ok = await showModalConfirm('Excluir Colaborador', 'Deseja realmente excluir este colaborador da equipe?', {
+            type: 'danger',
+            confirmText: 'Sim, Excluir'
+        });
+        if (!ok) return;
+
         try {
             await apiRequest(`/api/colaboradores/${id}`, 'DELETE');
+            showToast('Colaborador excluído com sucesso!', 'success');
             await loadColaboradores();
         } catch (err) {
-            alert('Erro ao excluir colaborador: ' + err.message);
+            showToast('Erro ao excluir colaborador: ' + err.message, 'error');
         }
     };
 
@@ -694,12 +851,18 @@
     }
 
     window.excluirFeriado = async function (id) {
-        if (!confirm('Deseja excluir este feriado?')) return;
+        const ok = await showModalConfirm('Excluir Feriado', 'Deseja realmente remover este feriado da lista?', {
+            type: 'danger',
+            confirmText: 'Sim, Excluir'
+        });
+        if (!ok) return;
+
         try {
             await apiRequest(`/api/feriados/${id}`, 'DELETE');
+            showToast('Feriado excluído com sucesso!', 'success');
             await loadFeriados();
         } catch (err) {
-            alert('Erro ao excluir feriado: ' + err.message);
+            showToast('Erro ao excluir feriado: ' + err.message, 'error');
         }
     };
 
@@ -761,12 +924,18 @@
     };
 
     window.excluirFreelancer = async function (id) {
-        if (!confirm('Deseja excluir este freelancer?')) return;
+        const ok = await showModalConfirm('Excluir Freelancer', 'Deseja realmente remover este profissional do banco de freelancers?', {
+            type: 'danger',
+            confirmText: 'Sim, Excluir'
+        });
+        if (!ok) return;
+
         try {
             await apiRequest(`/api/freelancers/${id}`, 'DELETE');
+            showToast('Freelancer excluído com sucesso!', 'success');
             await loadFreelancers();
         } catch (err) {
-            alert('Erro ao excluir freelancer: ' + err.message);
+            showToast('Erro ao excluir freelancer: ' + err.message, 'error');
         }
     };
 
@@ -817,8 +986,9 @@
             const data = await apiRequest('/api/escala/gerar', 'POST', { ano, mes });
             state.escala = data;
             renderScaleGrid(data);
+            showToast('Escala gerada com sucesso!', 'success');
         } catch (err) {
-            alert('Falha ao gerar escala: ' + err.message);
+            showToast('Falha ao gerar escala: ' + err.message, 'error');
         } finally {
             el.btnGerarEscala.disabled = false;
             el.btnGerarEscala.innerHTML = `
@@ -1310,11 +1480,11 @@
                 documentoBase64: base64
             });
 
-            alert('Detalhes do afastamento e documento salvos com sucesso!');
+            showToast('Afastamento e documento salvos com sucesso!', 'success');
             await carregarEscala();
             closeInspector();
         } catch (err) {
-            alert('Erro ao salvar afastamento: ' + err.message);
+            showToast('Erro ao salvar afastamento: ' + err.message, 'error');
         }
     }
 
@@ -1322,7 +1492,11 @@
         const diaId = parseInt(el.inspDiaId.value, 10);
         if (!diaId) return;
 
-        if (!confirm('Deseja realmente remover o documento anexado?')) return;
+        const ok = await showModalConfirm('Remover Anexo', 'Deseja realmente remover o documento anexado a este dia?', {
+            type: 'danger',
+            confirmText: 'Sim, Remover'
+        });
+        if (!ok) return;
 
         try {
             await apiRequest('/api/escala/ajustar-dia', 'POST', {
@@ -1334,10 +1508,10 @@
 
             if (el.boxAnexoAtual) el.boxAnexoAtual.style.display = 'none';
             if (el.nomeAnexoAtual) el.nomeAnexoAtual.textContent = '';
-            alert('Anexo removido com sucesso!');
+            showToast('Anexo removido com sucesso!', 'success');
             await carregarEscala();
         } catch (err) {
-            alert('Erro ao remover anexo: ' + err.message);
+            showToast('Erro ao remover anexo: ' + err.message, 'error');
         }
     }
 
@@ -1391,7 +1565,7 @@
                 }
             }
         } catch (err) {
-            alert('Falha ao ajustar dia: ' + err.message);
+            showToast('Falha ao ajustar dia: ' + err.message, 'error');
         }
     }
 
@@ -1401,7 +1575,7 @@
 
         if (!diaId) return;
         if (!freeId) {
-            alert('Por favor, selecione um freelancer para alocar.');
+            showToast('Por favor, selecione um freelancer para alocar.', 'warning');
             return;
         }
 
@@ -1411,11 +1585,12 @@
                 freelancerId: freeId
             });
 
+            showToast('Freelancer de cobertura alocado com sucesso!', 'success');
             await carregarEscala();
             const updatedCell = document.querySelector(`.elem-cell[data-dia-id="${diaId}"]`);
             if (updatedCell) openInspector(updatedCell);
         } catch (err) {
-            alert('Falha ao alocar freelancer: ' + err.message);
+            showToast('Falha ao alocar freelancer: ' + err.message, 'error');
         }
     }
 
@@ -1429,11 +1604,12 @@
                 freelancerId: null
             });
 
+            showToast('Freelancer removido com sucesso!', 'info');
             await carregarEscala();
             const updatedCell = document.querySelector(`.elem-cell[data-dia-id="${diaId}"]`);
             if (updatedCell) openInspector(updatedCell);
         } catch (err) {
-            alert('Falha ao desalocar freelancer: ' + err.message);
+            showToast('Falha ao desalocar freelancer: ' + err.message, 'error');
         }
     }
 
@@ -1451,11 +1627,11 @@
                     segmento: el.empresaSegmento.value,
                     telefone: el.empresaTelefone.value
                 });
-                alert('Empresa atualizada com sucesso!');
+                showToast('Empresa atualizada com sucesso!', 'success');
                 await loadEmpresa();
                 updatePrintHeader();
             } catch (err) {
-                alert('Erro ao atualizar empresa: ' + err.message);
+                showToast('Erro ao atualizar empresa: ' + err.message, 'error');
             }
         });
 
@@ -1477,10 +1653,11 @@
                     maxFolgasSimultaneas: maxFolgas,
                     diasEvitarFolga: diasEvitar
                 });
+                showToast('Setor salvo com sucesso!', 'success');
                 resetSetorForm();
                 await loadSetores();
             } catch (err) {
-                alert('Erro ao salvar setor: ' + err.message);
+                showToast('Erro ao salvar setor: ' + err.message, 'error');
             }
         });
 
@@ -1514,10 +1691,11 @@
                     intervaloMinutos: intervalo,
                     cargaHoraria: carga
                 });
+                showToast('Turno salvo com sucesso!', 'success');
                 resetTurnoForm();
                 await loadTurnos();
             } catch (err) {
-                alert('Erro ao salvar turno: ' + err.message);
+                showToast('Erro ao salvar turno: ' + err.message, 'error');
             }
         });
 
@@ -1536,7 +1714,7 @@
             const ativo = el.colabAtivo.checked;
 
             if (!setorId) {
-                alert('Selecione um setor para o colaborador.');
+                showToast('Selecione um setor para o colaborador.', 'warning');
                 return;
             }
 
@@ -1551,10 +1729,11 @@
                     diaFolgaFixo2,
                     ativo
                 });
+                showToast('Colaborador salvo com sucesso!', 'success');
                 resetColabForm();
                 await loadColaboradores();
             } catch (err) {
-                alert('Erro ao salvar colaborador: ' + err.message);
+                showToast('Erro ao salvar colaborador: ' + err.message, 'error');
             }
         });
 
@@ -1575,10 +1754,11 @@
                     descricao,
                     abreEstabelecimento: abre
                 });
+                showToast('Feriado salvo com sucesso!', 'success');
                 resetFeriadoForm();
                 await loadFeriados();
             } catch (err) {
-                alert('Erro ao salvar feriado: ' + err.message);
+                showToast('Erro ao salvar feriado: ' + err.message, 'error');
             }
         });
 
@@ -1603,10 +1783,11 @@
                     setorId,
                     observacoes
                 });
+                showToast('Freelancer salvo com sucesso!', 'success');
                 resetFreelancerForm();
                 await loadFreelancers();
             } catch (err) {
-                alert('Erro ao salvar freelancer: ' + err.message);
+                showToast('Erro ao salvar freelancer: ' + err.message, 'error');
             }
         });
 

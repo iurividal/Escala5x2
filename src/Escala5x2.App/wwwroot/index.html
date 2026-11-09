@@ -105,10 +105,21 @@
          Tab 1: Escala do Mês (Periodic Table Grid)
          ==================================================================== -->
     <main id="tab-escala" class="tab-content active">
-        <!-- Print-only header -->
+        <!-- Print-only header (Quadro de Avisos da Empresa) -->
         <div class="print-only-header">
-            <h1 id="printTitle">Escala Mensal 5x2 - Tabela Periódica</h1>
-            <div class="print-sub" id="printSubtitle">Empresa: Padaria Central | Competência: Maio/2026</div>
+            <div class="print-board-header">
+                <div class="print-board-info">
+                    <h1 class="print-board-title" id="printTitle">EscalaLab • Quadro Geral de Escalas</h1>
+                    <div class="print-board-meta" id="printSubtitle">Empresa: Padaria Central | Competência: Novembro/2026 | Emitido em: 09/11/2026</div>
+                </div>
+                <div class="print-board-legend">
+                    <span class="p-item"><span class="p-badge p-tr">Tr</span> Trabalho</span>
+                    <span class="p-item"><span class="p-badge p-fo">Fo</span> Folga</span>
+                    <span class="p-item"><span class="p-badge p-dm">Dm</span> Domingo (CLT)</span>
+                    <span class="p-item"><span class="p-badge p-fe">Fe</span> Feriado</span>
+                    <span class="p-item"><span class="p-badge p-af">Af</span> Afastamento</span>
+                </div>
+            </div>
         </div>
 
         <!-- KPI Cards -->
@@ -169,6 +180,20 @@
         <div id="scaleGridContainer">
             <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: 8px; border: 1px dashed var(--border-color);">
                 Nenhuma escala carregada para este período. Clique em <strong>"Gerar Escala"</strong> para calcular automaticamente.
+            </div>
+        </div>
+
+        <!-- Print-only Footer (Assinatura e Validação do Quadro) -->
+        <div class="print-only-footer">
+            <div class="print-signatures">
+                <div class="print-sign-item">
+                    <div class="print-sign-line"></div>
+                    <span>Responsável pelo Setor / Gestor</span>
+                </div>
+                <div class="print-sign-item">
+                    <div class="print-sign-line"></div>
+                    <span>Data de Fixação no Quadro</span>
+                </div>
             </div>
         </div>
     </main>
@@ -614,6 +639,26 @@
             </div>
         </div>
     </div>
+
+    <!-- Dialog Modal (Substituto elegante para alert e confirm) -->
+    <div id="dialogModal" class="modal-overlay" style="display: none; z-index: 10000;">
+        <div class="modal-card dialog-card">
+            <div class="dialog-icon-wrapper" id="dialogIconWrapper">
+                <!-- Icone dinamico -->
+            </div>
+            <div class="dialog-content">
+                <h3 class="dialog-title" id="dialogTitle">Confirmação</h3>
+                <p class="dialog-message" id="dialogMessage">Mensagem</p>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-secondary" id="dialogBtnCancel" style="display: none;">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="dialogBtnOk">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container"></div>
 
         </div><!-- /.saas-content-area -->
     </div><!-- /.saas-app-container -->
