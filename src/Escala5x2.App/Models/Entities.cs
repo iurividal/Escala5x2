@@ -15,6 +15,7 @@ public class HorarioFuncionamento
     public string TipoDia { get; set; } = string.Empty;
     public string HoraAbertura { get; set; } = string.Empty;
     public string HoraFechamento { get; set; } = string.Empty;
+    public bool Abre { get; set; } = true;
 
     public string HorarioAbertura
     {

@@ -27,6 +27,7 @@ public class ScaleGenerationRequest
     public List<Setor> Setores { get; set; } = new();
     public List<Turno> Turnos { get; set; } = new();
     public List<Feriado> Feriados { get; set; } = new();
+    public List<HorarioFuncionamento> Horarios { get; set; } = new();
     public List<HistoricoDiaAnterior> HistoricoDiasAnteriores { get; set; } = new();
 }
 

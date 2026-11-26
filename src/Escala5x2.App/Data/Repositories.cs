@@ -152,14 +152,14 @@ public class HorarioFuncionamentoRepository : IHorarioFuncionamentoRepository
     public async Task<IEnumerable<HorarioFuncionamento>> GetAllAsync()
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, TipoDia, HoraAbertura, HoraFechamento FROM HorarioFuncionamento ORDER BY Id;";
+        const string sql = "SELECT Id, TipoDia, HoraAbertura, HoraFechamento, Abre FROM HorarioFuncionamento ORDER BY Id;";
         return await connection.QueryAsync<HorarioFuncionamento>(sql);
     }
 
     public async Task<HorarioFuncionamento?> GetByIdAsync(int id)
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, TipoDia, HoraAbertura, HoraFechamento FROM HorarioFuncionamento WHERE Id = @Id;";
+        const string sql = "SELECT Id, TipoDia, HoraAbertura, HoraFechamento, Abre FROM HorarioFuncionamento WHERE Id = @Id;";
         return await connection.QueryFirstOrDefaultAsync<HorarioFuncionamento>(sql, new { Id = id });
     }
 
@@ -167,8 +167,8 @@ public class HorarioFuncionamentoRepository : IHorarioFuncionamentoRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
-            INSERT INTO HorarioFuncionamento (TipoDia, HoraAbertura, HoraFechamento)
-            VALUES (@TipoDia, @HoraAbertura, @HoraFechamento);
+            INSERT INTO HorarioFuncionamento (TipoDia, HoraAbertura, HoraFechamento, Abre)
+            VALUES (@TipoDia, @HoraAbertura, @HoraFechamento, @Abre);
             SELECT last_insert_rowid();
             """;
         var id = await connection.ExecuteScalarAsync<int>(sql, horario);
@@ -181,7 +181,7 @@ public class HorarioFuncionamentoRepository : IHorarioFuncionamentoRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
             UPDATE HorarioFuncionamento
-            SET TipoDia = @TipoDia, HoraAbertura = @HoraAbertura, HoraFechamento = @HoraFechamento
+            SET TipoDia = @TipoDia, HoraAbertura = @HoraAbertura, HoraFechamento = @HoraFechamento, Abre = @Abre
             WHERE Id = @Id;
             """;
         var rows = await connection.ExecuteAsync(sql, horario);

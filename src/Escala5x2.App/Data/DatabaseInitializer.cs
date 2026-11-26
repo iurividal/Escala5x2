@@ -34,7 +34,8 @@ public static class DatabaseInitializer
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 TipoDia TEXT NOT NULL,
                 HoraAbertura TEXT NOT NULL,
-                HoraFechamento TEXT NOT NULL
+                HoraFechamento TEXT NOT NULL,
+                Abre INTEGER NOT NULL DEFAULT 1
             );
 
             CREATE TABLE IF NOT EXISTS Setor (
@@ -168,6 +169,10 @@ public static class DatabaseInitializer
             connection.Execute("ALTER TABLE Turno ADD COLUMN IntervaloSabadoMinutos INTEGER DEFAULT 0;");
         if (!colunasTurno.Contains("CargaHorariaSabado"))
             connection.Execute("ALTER TABLE Turno ADD COLUMN CargaHorariaSabado REAL DEFAULT 0.0;");
+
+        var colunasHorario = connection.Query<string>("SELECT name FROM pragma_table_info('HorarioFuncionamento');").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!colunasHorario.Contains("Abre"))
+            connection.Execute("ALTER TABLE HorarioFuncionamento ADD COLUMN Abre INTEGER NOT NULL DEFAULT 1;");
 
         var horarioCount = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM HorarioFuncionamento;");
         if (horarioCount == 0)

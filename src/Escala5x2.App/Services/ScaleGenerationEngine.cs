@@ -31,6 +31,31 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
 
         var feriadosMap = request.Feriados.ToDictionary(f => f.Data, f => f);
         var turnosMap = request.Turnos.ToDictionary(t => t.Id, t => t);
+        // GroupBy em vez de ToDictionary: não há garantia de unicidade de TipoDia no cadastro,
+        // então em caso de duplicidade prevalece o registro mais recente (maior Id).
+        var horariosMap = request.Horarios
+            .GroupBy(h => h.TipoDia, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(h => h.Id).First(), StringComparer.OrdinalIgnoreCase);
+
+        // Um feriado cadastrado sempre tem precedência sobre o padrão semanal (permite tanto
+        // fechar um dia normalmente aberto quanto abrir excepcionalmente um dia normalmente fechado).
+        // Na ausência de feriado, o padrão semanal de Horário de Funcionamento decide.
+        bool EhDiaAberto(DateTime dt, string dateStr)
+        {
+            if (feriadosMap.TryGetValue(dateStr, out var feriadoDoDia))
+            {
+                return feriadoDoDia.AbreEstabelecimento;
+            }
+
+            var categoria = dt.DayOfWeek switch
+            {
+                DayOfWeek.Sunday => "Domingo",
+                DayOfWeek.Saturday => "Sabado",
+                _ => "DiasUteis"
+            };
+
+            return !horariosMap.TryGetValue(categoria, out var horario) || horario.Abre;
+        }
 
         // Identifica setores a processar
         var setoresDict = request.Setores.ToDictionary(s => s.Id, s => s);
@@ -78,11 +103,11 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
 
             var folgasPorDia = folgasPorDiaPorSetor[setor.Id];
 
-            // Passo A: Feriados fechados (todos folgam)
+            // Passo A: Dias fechados (feriado fechado ou fora do horário de funcionamento semanal) — todos folgam
             foreach (var dt in allDates)
             {
                 var dateStr = dt.ToString("yyyy-MM-dd");
-                if (feriadosMap.TryGetValue(dateStr, out var feriado) && !feriado.AbreEstabelecimento)
+                if (!EhDiaAberto(dt, dateStr))
                 {
                     foreach (var c in colabsSetor)
                     {
@@ -374,9 +399,9 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
         foreach (var dt in allDates)
         {
             var dateStr = dt.ToString("yyyy-MM-dd");
-            if (feriadosMap.TryGetValue(dateStr, out var feriado) && !feriado.AbreEstabelecimento)
+            if (!EhDiaAberto(dt, dateStr))
             {
-                // Empresa fechada: não gera alerta de freelancer
+                // Empresa fechada: não gera alerta de freelancer nem cobra teto de folgas simultâneas
                 continue;
             }
 

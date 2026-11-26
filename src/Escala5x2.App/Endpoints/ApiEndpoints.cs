@@ -246,7 +246,8 @@ public static class ApiEndpoints
             IColaboradorRepository colabRepo,
             ISetorRepository setorRepo,
             ITurnoRepository turnoRepo,
-            IFeriadoRepository feriadoRepo) =>
+            IFeriadoRepository feriadoRepo,
+            IHorarioFuncionamentoRepository horarioRepo) =>
         {
             if (request.Ano < 1900 || request.Ano > 2100 || request.Mes < 1 || request.Mes > 12)
             {
@@ -257,6 +258,7 @@ public static class ApiEndpoints
             var setores = (await setorRepo.GetAllAsync()).ToList();
             var turnos = (await turnoRepo.GetAllAsync()).ToList();
             var feriados = (await feriadoRepo.GetAllAsync()).ToList();
+            var horarios = (await horarioRepo.GetAllAsync()).ToList();
 
             // Obter ou criar EscalaMes
             var escalaMes = await escalaRepo.GetEscalaMesAsync(request.Ano, request.Mes);
@@ -297,6 +299,7 @@ public static class ApiEndpoints
                 Setores = setores,
                 Turnos = turnos,
                 Feriados = feriados,
+                Horarios = horarios,
                 HistoricoDiasAnteriores = historico
             };
 
