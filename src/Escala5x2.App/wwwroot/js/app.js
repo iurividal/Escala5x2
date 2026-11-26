@@ -693,7 +693,8 @@
         });
 
         el.btnSalvarSetor.textContent = 'Atualizar Setor';
-        el.btnCancelarSetor.style.display = 'inline-flex';
+        document.getElementById('modalSetorTitle').textContent = 'Editar Setor';
+        abrirModalForm('modalSetor');
     };
 
     window.excluirSetor = async function (id) {
@@ -840,7 +841,8 @@
 
         calcularCargaHorariaTurno();
         el.btnSalvarTurno.textContent = 'Atualizar Turno';
-        el.btnCancelarTurno.style.display = 'inline-flex';
+        document.getElementById('modalTurnoTitle').textContent = 'Editar Turno';
+        abrirModalForm('modalTurno');
     };
 
     window.excluirTurno = async function (id) {
@@ -925,7 +927,8 @@
         el.colabDiaFixo2.value = c.diaFolgaFixo2 !== null && c.diaFolgaFixo2 !== undefined ? c.diaFolgaFixo2 : '';
         el.colabAtivo.checked = c.ativo;
         el.btnSalvarColab.textContent = 'Atualizar Colaborador';
-        el.btnCancelarColab.style.display = 'inline-flex';
+        document.getElementById('modalColaboradorTitle').textContent = 'Editar Colaborador';
+        abrirModalForm('modalColaborador');
     };
 
     window.excluirColaborador = async function (id) {
@@ -1043,7 +1046,8 @@
         el.freeSetorId.value = f.setorId || '';
         el.freeObservacoes.value = f.observacoes || '';
         el.btnSalvarFree.textContent = 'Atualizar Freelancer';
-        el.btnCancelarFree.style.display = 'inline-flex';
+        document.getElementById('modalFreelancerTitle').textContent = 'Editar Freelancer';
+        abrirModalForm('modalFreelancer');
     };
 
     window.excluirFreelancer = async function (id) {
@@ -1937,14 +1941,24 @@
                     diasEvitarFolga: diasEvitar
                 });
                 showToast('Setor salvo com sucesso!', 'success');
-                resetSetorForm();
+                fecharModalForm('modalSetor', resetSetorForm);
                 await loadSetores();
             } catch (err) {
                 showToast('Erro ao salvar setor: ' + err.message, 'error');
             }
         });
 
-        el.btnCancelarSetor.addEventListener('click', resetSetorForm);
+        el.btnCancelarSetor.addEventListener('click', () => fecharModalForm('modalSetor', resetSetorForm));
+
+        document.getElementById('btnNovoSetor')?.addEventListener('click', () => {
+            resetSetorForm();
+            document.getElementById('modalSetorTitle').textContent = 'Novo Setor';
+            abrirModalForm('modalSetor');
+        });
+        document.getElementById('btnCloseModalSetor')?.addEventListener('click', () => fecharModalForm('modalSetor', resetSetorForm));
+        document.getElementById('modalSetor')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalSetor') fecharModalForm('modalSetor', resetSetorForm);
+        });
 
         // Turno Form
         if (el.turnoInicio) el.turnoInicio.addEventListener('input', calcularCargaHorariaTurno);
@@ -1998,14 +2012,24 @@
                     cargaHorariaSabado: cargaSab
                 });
                 showToast('Turno salvo com sucesso!', 'success');
-                resetTurnoForm();
+                fecharModalForm('modalTurno', resetTurnoForm);
                 await loadTurnos();
             } catch (err) {
                 showToast('Erro ao salvar turno: ' + err.message, 'error');
             }
         });
 
-        el.btnCancelarTurno.addEventListener('click', resetTurnoForm);
+        el.btnCancelarTurno.addEventListener('click', () => fecharModalForm('modalTurno', resetTurnoForm));
+
+        document.getElementById('btnNovoTurno')?.addEventListener('click', () => {
+            resetTurnoForm();
+            document.getElementById('modalTurnoTitle').textContent = 'Novo Turno';
+            abrirModalForm('modalTurno');
+        });
+        document.getElementById('btnCloseModalTurno')?.addEventListener('click', () => fecharModalForm('modalTurno', resetTurnoForm));
+        document.getElementById('modalTurno')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalTurno') fecharModalForm('modalTurno', resetTurnoForm);
+        });
 
         // Colaborador Form
         el.formColaborador.addEventListener('submit', async (e) => {
@@ -2036,14 +2060,24 @@
                     ativo
                 });
                 showToast('Colaborador salvo com sucesso!', 'success');
-                resetColabForm();
+                fecharModalForm('modalColaborador', resetColabForm);
                 await loadColaboradores();
             } catch (err) {
                 showToast('Erro ao salvar colaborador: ' + err.message, 'error');
             }
         });
 
-        el.btnCancelarColab.addEventListener('click', resetColabForm);
+        el.btnCancelarColab.addEventListener('click', () => fecharModalForm('modalColaborador', resetColabForm));
+
+        document.getElementById('btnNovoColaborador')?.addEventListener('click', () => {
+            resetColabForm();
+            document.getElementById('modalColaboradorTitle').textContent = 'Novo Colaborador';
+            abrirModalForm('modalColaborador');
+        });
+        document.getElementById('btnCloseModalColaborador')?.addEventListener('click', () => fecharModalForm('modalColaborador', resetColabForm));
+        document.getElementById('modalColaborador')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalColaborador') fecharModalForm('modalColaborador', resetColabForm);
+        });
 
         // Feriado Form
         el.formFeriado.addEventListener('submit', async (e) => {
@@ -2061,14 +2095,23 @@
                     abreEstabelecimento: abre
                 });
                 showToast('Feriado salvo com sucesso!', 'success');
-                resetFeriadoForm();
+                fecharModalForm('modalFeriado', resetFeriadoForm);
                 await loadFeriados();
             } catch (err) {
                 showToast('Erro ao salvar feriado: ' + err.message, 'error');
             }
         });
 
-        el.btnCancelarFeriado.addEventListener('click', resetFeriadoForm);
+        el.btnCancelarFeriado.addEventListener('click', () => fecharModalForm('modalFeriado', resetFeriadoForm));
+
+        document.getElementById('btnNovoFeriado')?.addEventListener('click', () => {
+            resetFeriadoForm();
+            abrirModalForm('modalFeriado');
+        });
+        document.getElementById('btnCloseModalFeriado')?.addEventListener('click', () => fecharModalForm('modalFeriado', resetFeriadoForm));
+        document.getElementById('modalFeriado')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalFeriado') fecharModalForm('modalFeriado', resetFeriadoForm);
+        });
 
         // Freelancer Form
         el.formFreelancer.addEventListener('submit', async (e) => {
@@ -2090,14 +2133,24 @@
                     observacoes
                 });
                 showToast('Freelancer salvo com sucesso!', 'success');
-                resetFreelancerForm();
+                fecharModalForm('modalFreelancer', resetFreelancerForm);
                 await loadFreelancers();
             } catch (err) {
                 showToast('Erro ao salvar freelancer: ' + err.message, 'error');
             }
         });
 
-        el.btnCancelarFree.addEventListener('click', resetFreelancerForm);
+        el.btnCancelarFree.addEventListener('click', () => fecharModalForm('modalFreelancer', resetFreelancerForm));
+
+        document.getElementById('btnNovoFreelancer')?.addEventListener('click', () => {
+            resetFreelancerForm();
+            document.getElementById('modalFreelancerTitle').textContent = 'Novo Freelancer';
+            abrirModalForm('modalFreelancer');
+        });
+        document.getElementById('btnCloseModalFreelancer')?.addEventListener('click', () => fecharModalForm('modalFreelancer', resetFreelancerForm));
+        document.getElementById('modalFreelancer')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalFreelancer') fecharModalForm('modalFreelancer', resetFreelancerForm);
+        });
 
         // Form Reforço Freelancer
         const formReforco = document.getElementById('formReforco');
@@ -2154,7 +2207,6 @@
         el.setorMaxFolgas.value = '1';
         document.querySelectorAll('input[name="setorEvitarDia"]').forEach(chk => chk.checked = false);
         el.btnSalvarSetor.textContent = 'Salvar Setor';
-        el.btnCancelarSetor.style.display = 'none';
     }
 
     function resetTurnoForm() {
@@ -2175,7 +2227,6 @@
             if (el.turnoCargaSabado) el.turnoCargaSabado.value = '4.00';
         }
         el.btnSalvarTurno.textContent = 'Salvar Turno';
-        el.btnCancelarTurno.style.display = 'none';
     }
 
     function resetColabForm() {
@@ -2188,7 +2239,15 @@
         if (el.colabDiaFixo2) el.colabDiaFixo2.value = '';
         el.colabAtivo.checked = true;
         el.btnSalvarColab.textContent = 'Salvar Colaborador';
-        el.btnCancelarColab.style.display = 'none';
+    }
+
+    function abrirModalForm(modalId) {
+        document.getElementById(modalId).classList.add('active');
+    }
+
+    function fecharModalForm(modalId, resetFn) {
+        document.getElementById(modalId).classList.remove('active');
+        resetFn();
     }
 
     function resetFeriadoForm() {
@@ -2196,8 +2255,6 @@
         el.feriadoData.value = '';
         el.feriadoDescricao.value = '';
         el.feriadoAbre.checked = false;
-        el.btnSalvarFeriado.textContent = 'Salvar Feriado';
-        el.btnCancelarFeriado.style.display = 'none';
     }
 
     function resetFreelancerForm() {
@@ -2208,7 +2265,6 @@
         el.freeSetorId.value = '';
         el.freeObservacoes.value = '';
         el.btnSalvarFree.textContent = 'Salvar Freelancer';
-        el.btnCancelarFree.style.display = 'none';
     }
 
     // Run on page load

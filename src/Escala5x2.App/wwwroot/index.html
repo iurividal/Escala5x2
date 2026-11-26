@@ -220,35 +220,8 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Setores &amp; Teto de Folgas Simultâneas</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNovoSetor">+ Novo Setor</button>
             </div>
-            <form id="formSetor" class="form-grid">
-                <input type="hidden" id="setorId" value="0">
-                <div class="form-group">
-                    <label class="form-label" for="setorNome">Nome do Setor *</label>
-                    <input type="text" id="setorNome" class="input-text" placeholder="Ex: Atendimento, Cozinha, Caixa" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="setorMaxFolgas">Teto de Folgas Simultâneas *</label>
-                    <input type="number" id="setorMaxFolgas" class="input-number" min="1" max="20" value="1" required>
-                </div>
-                <div class="form-group" style="grid-column: 1 / -1;">
-                    <label class="form-label">Dias de Maior Movimento (Evitar Folgas Automáticas do Sistema):</label>
-                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 6px;">
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="1"> <span>Seg</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="2"> <span>Ter</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="3"> <span>Qua</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="4"> <span>Qui</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="5"> <span>Sex</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="6"> <span>Sáb</span></label>
-                        <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="0"> <span>Dom</span></label>
-                    </div>
-                    <small class="text-muted" style="display: block; margin-top: 4px;">Exemplo: selecione Quarta, Sexta e Sábado para que o algoritmo priorize outros dias da semana ao distribuir as folgas.</small>
-                </div>
-                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
-                    <button type="submit" class="btn btn-primary" id="btnSalvarSetor">Salvar Setor</button>
-                    <button type="button" class="btn btn-secondary" id="btnCancelarSetor" style="display: none;">Cancelar</button>
-                </div>
-            </form>
 
             <table class="data-table">
                 <thead>
@@ -267,62 +240,8 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Colaboradores da Equipe</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNovoColaborador">+ Novo Colaborador</button>
             </div>
-            <form id="formColaborador" class="form-grid">
-                <input type="hidden" id="colabId" value="0">
-                <div class="form-group">
-                    <label class="form-label" for="colabNome">Nome Completo *</label>
-                    <input type="text" id="colabNome" class="input-text" placeholder="Ex: João da Silva" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="colabMatricula">Matrícula</label>
-                    <input type="text" id="colabMatricula" class="input-text" placeholder="Ex: MAT-001">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="colabSetorId">Setor *</label>
-                    <select id="colabSetorId" class="input-select" required></select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="colabTurnoId">Turno Padrão</label>
-                    <select id="colabTurnoId" class="input-select"></select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="colabDiaFixo1">1ª Folga Fixa Semanal</label>
-                    <select id="colabDiaFixo1" class="input-select">
-                        <option value="">Nenhuma (Rotativa 5x2)</option>
-                        <option value="0">Todo Domingo</option>
-                        <option value="1">Toda Segunda-feira</option>
-                        <option value="2">Toda Terça-feira</option>
-                        <option value="3">Toda Quarta-feira</option>
-                        <option value="4">Toda Quinta-feira</option>
-                        <option value="5">Toda Sexta-feira</option>
-                        <option value="6">Todo Sábado</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="colabDiaFixo2">2ª Folga Fixa Semanal</label>
-                    <select id="colabDiaFixo2" class="input-select">
-                        <option value="">Nenhuma (Rotativa)</option>
-                        <option value="0">Todo Domingo</option>
-                        <option value="1">Toda Segunda-feira</option>
-                        <option value="2">Toda Terça-feira</option>
-                        <option value="3">Toda Quarta-feira</option>
-                        <option value="4">Toda Quinta-feira</option>
-                        <option value="5">Toda Sexta-feira</option>
-                        <option value="6">Todo Sábado</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox-group">
-                        <input type="checkbox" id="colabAtivo" checked>
-                        <span>Colaborador Ativo</span>
-                    </label>
-                </div>
-                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
-                    <button type="submit" class="btn btn-primary" id="btnSalvarColab">Salvar Colaborador</button>
-                    <button type="button" class="btn btn-secondary" id="btnCancelarColab" style="display: none;">Cancelar</button>
-                </div>
-            </form>
 
             <table class="data-table">
                 <thead>
@@ -393,67 +312,8 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Turnos de Trabalho</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNovoTurno">+ Novo Turno</button>
             </div>
-            <form id="formTurno" class="form-grid">
-                <input type="hidden" id="turnoId" value="0">
-                <div class="form-group">
-                    <label class="form-label" for="turnoNome">Nome do Turno *</label>
-                    <input type="text" id="turnoNome" class="input-text" placeholder="Ex: Comercial (08h - 17h)" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoInicio">Horário Entrada *</label>
-                    <input type="time" id="turnoInicio" class="input-text" value="08:00" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoAlmocoInicio">Início Almoço</label>
-                    <input type="time" id="turnoAlmocoInicio" class="input-text" value="12:00">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoAlmocoFim">Fim Almoço (Retorno)</label>
-                    <input type="time" id="turnoAlmocoFim" class="input-text" value="13:00">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoIntervaloMinutos">Intervalo (Minutos)</label>
-                    <input type="number" id="turnoIntervaloMinutos" class="input-number" min="0" step="5" value="60">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoFim">Horário Saída *</label>
-                    <input type="time" id="turnoFim" class="input-text" value="17:00" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="turnoCarga">Carga Horária Efetiva (h) *</label>
-                    <input type="number" id="turnoCarga" class="input-number" step="0.01" value="8.00" readonly style="background: rgba(16, 185, 129, 0.1); color: #10b981; font-weight: 700; border-color: rgba(16, 185, 129, 0.4);">
-                    <small style="font-size: 11px; color: var(--text-secondary); display: block; margin-top: 4px;">Cálculo automático: (Saída - Entrada - Almoço)</small>
-                </div>
-                <div class="form-group" style="grid-column: 1 / -1; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, #334155);">
-                    <label class="checkbox-group">
-                        <input type="checkbox" id="turnoPossuiSabado">
-                        <span style="font-weight: 600; color: #60a5fa;">Horário Diferenciado no Sábado (Jornada Reduzida / 44h)</span>
-                    </label>
-                </div>
-                <div id="containerTurnoSabado" style="display: none; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; background: rgba(30, 41, 59, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(96, 165, 250, 0.2);">
-                    <div class="form-group">
-                        <label class="form-label" for="turnoEntradaSabado">Entrada Sábado *</label>
-                        <input type="time" id="turnoEntradaSabado" class="input-text" value="08:00">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="turnoIntervaloSabadoMinutos">Intervalo Sábado (Min)</label>
-                        <input type="number" id="turnoIntervaloSabadoMinutos" class="input-number" min="0" step="5" value="0">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="turnoSaidaSabado">Saída Sábado *</label>
-                        <input type="time" id="turnoSaidaSabado" class="input-text" value="12:00">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="turnoCargaSabado">Carga Sábado (h)</label>
-                        <input type="number" id="turnoCargaSabado" class="input-number" step="0.01" value="4.00" readonly style="background: rgba(96, 165, 250, 0.1); color: #60a5fa; font-weight: 700; border-color: rgba(96, 165, 250, 0.4);">
-                    </div>
-                </div>
-                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
-                    <button type="submit" class="btn btn-primary" id="btnSalvarTurno">Salvar Turno</button>
-                    <button type="button" class="btn btn-secondary" id="btnCancelarTurno" style="display: none;">Cancelar</button>
-                </div>
-            </form>
 
             <table class="data-table">
                 <thead>
@@ -476,28 +336,8 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Feriados Cadastrados</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNovoFeriado">+ Novo Feriado</button>
             </div>
-            <form id="formFeriado" class="form-grid">
-                <input type="hidden" id="feriadoId" value="0">
-                <div class="form-group">
-                    <label class="form-label" for="feriadoData">Data (AAAA-MM-DD) *</label>
-                    <input type="date" id="feriadoData" class="input-text" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="feriadoDescricao">Descrição do Feriado *</label>
-                    <input type="text" id="feriadoDescricao" class="input-text" placeholder="Ex: Dia do Trabalhador" required>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox-group">
-                        <input type="checkbox" id="feriadoAbre">
-                        <span>Estabelecimento Aberto no Feriado</span>
-                    </label>
-                </div>
-                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
-                    <button type="submit" class="btn btn-primary" id="btnSalvarFeriado">Salvar Feriado</button>
-                    <button type="button" class="btn btn-secondary" id="btnCancelarFeriado" style="display: none;">Cancelar</button>
-                </div>
-            </form>
 
             <table class="data-table">
                 <thead>
@@ -521,34 +361,8 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Banco de Freelancers Cadastrados</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="btnNovoFreelancer">+ Novo Freelancer</button>
             </div>
-            <form id="formFreelancer" class="form-grid">
-                <input type="hidden" id="freeId" value="0">
-                <div class="form-group">
-                    <label class="form-label" for="freeNome">Nome do Freelancer *</label>
-                    <input type="text" id="freeNome" class="input-text" placeholder="Ex: Carlos Confeiteiro" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="freeTelefone">Telefone / WhatsApp</label>
-                    <input type="text" id="freeTelefone" class="input-text" placeholder="Ex: (11) 99999-8888">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="freeValorDiaria">Valor da Diária (R$) *</label>
-                    <input type="number" id="freeValorDiaria" class="input-number" step="0.01" value="150.00" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="freeSetorId">Setor de Atuação</label>
-                    <select id="freeSetorId" class="input-select"></select>
-                </div>
-                <div class="form-group" style="grid-column: 1 / -1;">
-                    <label class="form-label" for="freeObservacoes">Observações / Habilidades</label>
-                    <input type="text" id="freeObservacoes" class="input-text" placeholder="Ex: Experiência com forno e fermentação">
-                </div>
-                <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
-                    <button type="submit" class="btn btn-primary" id="btnSalvarFree">Salvar Freelancer</button>
-                    <button type="button" class="btn btn-secondary" id="btnCancelarFree" style="display: none;">Cancelar</button>
-                </div>
-            </form>
 
             <table class="data-table">
                 <thead>
@@ -716,6 +530,257 @@
                         <button type="submit" class="btn btn-primary" id="btnSalvarReforco">Salvar Reforço</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro/Edição de Colaborador -->
+    <div id="modalColaborador" class="modal-overlay">
+        <div class="modal-card" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalColaboradorTitle">Novo Colaborador</h3>
+                <button type="button" class="modal-close" id="btnCloseModalColaborador">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="formColaborador" class="form-grid">
+                    <input type="hidden" id="colabId" value="0">
+                    <div class="form-group">
+                        <label class="form-label" for="colabNome">Nome Completo *</label>
+                        <input type="text" id="colabNome" class="input-text" placeholder="Ex: João da Silva" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="colabMatricula">Matrícula</label>
+                        <input type="text" id="colabMatricula" class="input-text" placeholder="Ex: MAT-001">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="colabSetorId">Setor *</label>
+                        <select id="colabSetorId" class="input-select" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="colabTurnoId">Turno Padrão</label>
+                        <select id="colabTurnoId" class="input-select"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="colabDiaFixo1">1ª Folga Fixa Semanal</label>
+                        <select id="colabDiaFixo1" class="input-select">
+                            <option value="">Nenhuma (Rotativa 5x2)</option>
+                            <option value="0">Todo Domingo</option>
+                            <option value="1">Toda Segunda-feira</option>
+                            <option value="2">Toda Terça-feira</option>
+                            <option value="3">Toda Quarta-feira</option>
+                            <option value="4">Toda Quinta-feira</option>
+                            <option value="5">Toda Sexta-feira</option>
+                            <option value="6">Todo Sábado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="colabDiaFixo2">2ª Folga Fixa Semanal</label>
+                        <select id="colabDiaFixo2" class="input-select">
+                            <option value="">Nenhuma (Rotativa)</option>
+                            <option value="0">Todo Domingo</option>
+                            <option value="1">Toda Segunda-feira</option>
+                            <option value="2">Toda Terça-feira</option>
+                            <option value="3">Toda Quarta-feira</option>
+                            <option value="4">Toda Quinta-feira</option>
+                            <option value="5">Toda Sexta-feira</option>
+                            <option value="6">Todo Sábado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-group">
+                            <input type="checkbox" id="colabAtivo" checked>
+                            <span>Colaborador Ativo</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarColab">Cancelar</button>
+                <button type="submit" form="formColaborador" class="btn btn-primary" id="btnSalvarColab">Salvar Colaborador</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro/Edição de Setor -->
+    <div id="modalSetor" class="modal-overlay">
+        <div class="modal-card" style="max-width: 560px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalSetorTitle">Novo Setor</h3>
+                <button type="button" class="modal-close" id="btnCloseModalSetor">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="formSetor" class="form-grid">
+                    <input type="hidden" id="setorId" value="0">
+                    <div class="form-group">
+                        <label class="form-label" for="setorNome">Nome do Setor *</label>
+                        <input type="text" id="setorNome" class="input-text" placeholder="Ex: Atendimento, Cozinha, Caixa" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="setorMaxFolgas">Teto de Folgas Simultâneas *</label>
+                        <input type="number" id="setorMaxFolgas" class="input-number" min="1" max="20" value="1" required>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label class="form-label">Dias de Maior Movimento (Evitar Folgas Automáticas do Sistema):</label>
+                        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 6px;">
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="1"> <span>Seg</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="2"> <span>Ter</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="3"> <span>Qua</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="4"> <span>Qui</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="5"> <span>Sex</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="6"> <span>Sáb</span></label>
+                            <label class="checkbox-group"><input type="checkbox" name="setorEvitarDia" value="0"> <span>Dom</span></label>
+                        </div>
+                        <small class="text-muted" style="display: block; margin-top: 4px;">Exemplo: selecione Quarta, Sexta e Sábado para que o algoritmo priorize outros dias da semana ao distribuir as folgas.</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarSetor">Cancelar</button>
+                <button type="submit" form="formSetor" class="btn btn-primary" id="btnSalvarSetor">Salvar Setor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro/Edição de Turno -->
+    <div id="modalTurno" class="modal-overlay">
+        <div class="modal-card" style="max-width: 680px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTurnoTitle">Novo Turno</h3>
+                <button type="button" class="modal-close" id="btnCloseModalTurno">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="formTurno" class="form-grid">
+                    <input type="hidden" id="turnoId" value="0">
+                    <div class="form-group">
+                        <label class="form-label" for="turnoNome">Nome do Turno *</label>
+                        <input type="text" id="turnoNome" class="input-text" placeholder="Ex: Comercial (08h - 17h)" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoInicio">Horário Entrada *</label>
+                        <input type="time" id="turnoInicio" class="input-text" value="08:00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoAlmocoInicio">Início Almoço</label>
+                        <input type="time" id="turnoAlmocoInicio" class="input-text" value="12:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoAlmocoFim">Fim Almoço (Retorno)</label>
+                        <input type="time" id="turnoAlmocoFim" class="input-text" value="13:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoIntervaloMinutos">Intervalo (Minutos)</label>
+                        <input type="number" id="turnoIntervaloMinutos" class="input-number" min="0" step="5" value="60">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoFim">Horário Saída *</label>
+                        <input type="time" id="turnoFim" class="input-text" value="17:00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoCarga">Carga Horária Efetiva (h) *</label>
+                        <input type="number" id="turnoCarga" class="input-number" step="0.01" value="8.00" readonly style="background: rgba(16, 185, 129, 0.1); color: #10b981; font-weight: 700; border-color: rgba(16, 185, 129, 0.4);">
+                        <small style="font-size: 11px; color: var(--text-secondary); display: block; margin-top: 4px;">Cálculo automático: (Saída - Entrada - Almoço)</small>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, #334155);">
+                        <label class="checkbox-group">
+                            <input type="checkbox" id="turnoPossuiSabado">
+                            <span style="font-weight: 600; color: #60a5fa;">Horário Diferenciado no Sábado (Jornada Reduzida / 44h)</span>
+                        </label>
+                    </div>
+                    <div id="containerTurnoSabado" style="display: none; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; background: rgba(30, 41, 59, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(96, 165, 250, 0.2);">
+                        <div class="form-group">
+                            <label class="form-label" for="turnoEntradaSabado">Entrada Sábado *</label>
+                            <input type="time" id="turnoEntradaSabado" class="input-text" value="08:00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="turnoIntervaloSabadoMinutos">Intervalo Sábado (Min)</label>
+                            <input type="number" id="turnoIntervaloSabadoMinutos" class="input-number" min="0" step="5" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="turnoSaidaSabado">Saída Sábado *</label>
+                            <input type="time" id="turnoSaidaSabado" class="input-text" value="12:00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="turnoCargaSabado">Carga Sábado (h)</label>
+                            <input type="number" id="turnoCargaSabado" class="input-number" step="0.01" value="4.00" readonly style="background: rgba(96, 165, 250, 0.1); color: #60a5fa; font-weight: 700; border-color: rgba(96, 165, 250, 0.4);">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarTurno">Cancelar</button>
+                <button type="submit" form="formTurno" class="btn btn-primary" id="btnSalvarTurno">Salvar Turno</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro de Feriado -->
+    <div id="modalFeriado" class="modal-overlay">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Cadastrar Feriado</h3>
+                <button type="button" class="modal-close" id="btnCloseModalFeriado">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="formFeriado" class="form-grid" style="grid-template-columns: 1fr;">
+                    <input type="hidden" id="feriadoId" value="0">
+                    <div class="form-group">
+                        <label class="form-label" for="feriadoData">Data (AAAA-MM-DD) *</label>
+                        <input type="date" id="feriadoData" class="input-text" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="feriadoDescricao">Descrição do Feriado *</label>
+                        <input type="text" id="feriadoDescricao" class="input-text" placeholder="Ex: Dia do Trabalhador" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-group">
+                            <input type="checkbox" id="feriadoAbre">
+                            <span>Estabelecimento Aberto no Feriado</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarFeriado">Cancelar</button>
+                <button type="submit" form="formFeriado" class="btn btn-primary" id="btnSalvarFeriado">Salvar Feriado</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro/Edição de Freelancer -->
+    <div id="modalFreelancer" class="modal-overlay">
+        <div class="modal-card" style="max-width: 560px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalFreelancerTitle">Novo Freelancer</h3>
+                <button type="button" class="modal-close" id="btnCloseModalFreelancer">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="formFreelancer" class="form-grid">
+                    <input type="hidden" id="freeId" value="0">
+                    <div class="form-group">
+                        <label class="form-label" for="freeNome">Nome do Freelancer *</label>
+                        <input type="text" id="freeNome" class="input-text" placeholder="Ex: Carlos Confeiteiro" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="freeTelefone">Telefone / WhatsApp</label>
+                        <input type="text" id="freeTelefone" class="input-text" placeholder="Ex: (11) 99999-8888">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="freeValorDiaria">Valor da Diária (R$) *</label>
+                        <input type="number" id="freeValorDiaria" class="input-number" step="0.01" value="150.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="freeSetorId">Setor de Atuação</label>
+                        <select id="freeSetorId" class="input-select"></select>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label class="form-label" for="freeObservacoes">Observações / Habilidades</label>
+                        <input type="text" id="freeObservacoes" class="input-text" placeholder="Ex: Experiência com forno e fermentação">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelarFree">Cancelar</button>
+                <button type="submit" form="formFreelancer" class="btn btn-primary" id="btnSalvarFree">Salvar Freelancer</button>
             </div>
         </div>
     </div>
