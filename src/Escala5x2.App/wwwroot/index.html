@@ -290,6 +290,7 @@
                     <label class="form-label" for="colabDiaFixo1">1ª Folga Fixa Semanal</label>
                     <select id="colabDiaFixo1" class="input-select">
                         <option value="">Nenhuma (Rotativa 5x2)</option>
+                        <option value="0">Todo Domingo</option>
                         <option value="1">Toda Segunda-feira</option>
                         <option value="2">Toda Terça-feira</option>
                         <option value="3">Toda Quarta-feira</option>
@@ -302,6 +303,7 @@
                     <label class="form-label" for="colabDiaFixo2">2ª Folga Fixa Semanal</label>
                     <select id="colabDiaFixo2" class="input-select">
                         <option value="">Nenhuma (Rotativa)</option>
+                        <option value="0">Todo Domingo</option>
                         <option value="1">Toda Segunda-feira</option>
                         <option value="2">Toda Terça-feira</option>
                         <option value="3">Toda Quarta-feira</option>
@@ -423,6 +425,30 @@
                     <input type="number" id="turnoCarga" class="input-number" step="0.01" value="8.00" readonly style="background: rgba(16, 185, 129, 0.1); color: #10b981; font-weight: 700; border-color: rgba(16, 185, 129, 0.4);">
                     <small style="font-size: 11px; color: var(--text-secondary); display: block; margin-top: 4px;">Cálculo automático: (Saída - Entrada - Almoço)</small>
                 </div>
+                <div class="form-group" style="grid-column: 1 / -1; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, #334155);">
+                    <label class="checkbox-group">
+                        <input type="checkbox" id="turnoPossuiSabado">
+                        <span style="font-weight: 600; color: #60a5fa;">Horário Diferenciado no Sábado (Jornada Reduzida / 44h)</span>
+                    </label>
+                </div>
+                <div id="containerTurnoSabado" style="display: none; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; background: rgba(30, 41, 59, 0.4); padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(96, 165, 250, 0.2);">
+                    <div class="form-group">
+                        <label class="form-label" for="turnoEntradaSabado">Entrada Sábado *</label>
+                        <input type="time" id="turnoEntradaSabado" class="input-text" value="08:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoIntervaloSabadoMinutos">Intervalo Sábado (Min)</label>
+                        <input type="number" id="turnoIntervaloSabadoMinutos" class="input-number" min="0" step="5" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoSaidaSabado">Saída Sábado *</label>
+                        <input type="time" id="turnoSaidaSabado" class="input-text" value="12:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="turnoCargaSabado">Carga Sábado (h)</label>
+                        <input type="number" id="turnoCargaSabado" class="input-number" step="0.01" value="4.00" readonly style="background: rgba(96, 165, 250, 0.1); color: #60a5fa; font-weight: 700; border-color: rgba(96, 165, 250, 0.4);">
+                    </div>
+                </div>
                 <div class="form-group" style="align-self: flex-end; display: flex; gap: 0.5rem;">
                     <button type="submit" class="btn btn-primary" id="btnSalvarTurno">Salvar Turno</button>
                     <button type="button" class="btn btn-secondary" id="btnCancelarTurno" style="display: none;">Cancelar</button>
@@ -438,6 +464,7 @@
                         <th>Saída</th>
                         <th>Almoço / Intervalo</th>
                         <th>Carga Efetiva</th>
+                        <th>Sábado Diferenciado</th>
                         <th style="text-align: right; width: 140px;">Ações</th>
                     </tr>
                 </thead>

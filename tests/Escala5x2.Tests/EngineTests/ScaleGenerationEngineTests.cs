@@ -10,6 +10,84 @@ public class ScaleGenerationEngineTests
     private readonly IScaleGenerationEngine _engine = new ScaleGenerationEngine();
 
     [Fact]
+    public void FolgaFixaDomingo_DeveConcederFolgaEmTodosOsDomingosDoMes()
+    {
+        var setor = new Setor { Id = 1, Nome = "Balcão", MaxFolgasSimultaneas = 1 };
+        var colabs = new List<Colaborador>
+        {
+            // Colaborador com folga fixa no Domingo (0)
+            new() { Id = 1, Nome = "Marcos", SetorId = 1, DiaFolgaFixo1 = 0 },
+            new() { Id = 2, Nome = "Paula", SetorId = 1 }
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11, // Novembro 2026: Domingos são 1, 8, 15, 22, 29
+            Setores = new List<Setor> { setor },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        var diasMarcos = result.Dias.Where(d => d.ColaboradorId == 1).ToList();
+        var domingos = diasMarcos.Where(d => DateTime.Parse(d.Data).DayOfWeek == DayOfWeek.Sunday).ToList();
+
+        Assert.Equal(5, domingos.Count);
+        foreach (var d in domingos)
+        {
+            Assert.Equal("Folga", d.Tipo);
+        }
+    }
+
+    [Fact]
+    public void TurnoComHorarioSabado_TrabalhoNoSabadoDeveRefletirHorarioDiferenciado()
+    {
+        var setor = new Setor { Id = 1, Nome = "Vendas", MaxFolgasSimultaneas = 1 };
+        var turno = new Turno
+        {
+            Id = 10,
+            Nome = "Comercial",
+            Entrada = "08:00",
+            Saida = "17:00",
+            CargaHoraria = 8.0,
+            PossuiHorarioSabado = true,
+            EntradaSabado = "08:00",
+            SaidaSabado = "12:00",
+            IntervaloSabadoMinutos = 0,
+            CargaHorariaSabado = 4.0
+        };
+
+        var colabs = new List<Colaborador>
+        {
+            new() { Id = 1, Nome = "Joana", SetorId = 1, TurnoPadraoId = 10, DiaFolgaFixo1 = 1, DiaFolgaFixo2 = 2 } // Folga seg/ter
+        };
+
+        var request = new ScaleGenerationRequest
+        {
+            Ano = 2026,
+            Mes = 11,
+            Setores = new List<Setor> { setor },
+            Turnos = new List<Turno> { turno },
+            Colaboradores = colabs
+        };
+
+        var result = _engine.GenerateMonthScale(request);
+
+        Assert.NotNull(result);
+        var sabadosJoanaTrabalho = result.Dias
+            .Where(d => d.ColaboradorId == 1 && DateTime.Parse(d.Data).DayOfWeek == DayOfWeek.Saturday && d.Tipo == "Trabalho")
+            .ToList();
+
+        Assert.NotEmpty(sabadosJoanaTrabalho);
+        foreach (var sab in sabadosJoanaTrabalho)
+        {
+            Assert.Contains("Sáb: 08:00-12:00", sab.TurnoNome);
+        }
+    }
+
+    [Fact]
     public void RegraClt6Dias_NenhumColaboradorTrabalhaMaisDe6DiasSeguidosEmJanelaDe7Dias()
     {
         var setor = new Setor { Id = 1, Nome = "Atendimento", MaxFolgasSimultaneas = 2 };

@@ -108,7 +108,7 @@ public static class ApiEndpoints
 
         api.MapPost("/turnos", async (Turno turno, ITurnoRepository repo) =>
         {
-            if (turno.CargaHoraria <= 0)
+            if (turno.CargaHoraria <= 0 || (turno.PossuiHorarioSabado && (!turno.CargaHorariaSabado.HasValue || turno.CargaHorariaSabado.Value <= 0)))
             {
                 turno.RecalcularCargaHoraria();
             }
@@ -658,7 +658,14 @@ public static class ApiEndpoints
             tipo.Equals("Feriado", StringComparison.OrdinalIgnoreCase))
         {
             sigla = "Fe";
-            horas = turno?.CargaHoraria ?? 7.33;
+            if (date.DayOfWeek == DayOfWeek.Saturday && turno?.PossuiHorarioSabado == true && turno.CargaHorariaSabado.HasValue)
+            {
+                horas = turno.CargaHorariaSabado.Value;
+            }
+            else
+            {
+                horas = turno?.CargaHoraria ?? 7.33;
+            }
             corHex = "#EF4444"; // Vermelho
             tipoClass = "cell-feriado";
         }
@@ -687,7 +694,14 @@ public static class ApiEndpoints
         else
         {
             sigla = "Tr";
-            horas = turno?.CargaHoraria ?? 7.33;
+            if (date.DayOfWeek == DayOfWeek.Saturday && turno?.PossuiHorarioSabado == true && turno.CargaHorariaSabado.HasValue)
+            {
+                horas = turno.CargaHorariaSabado.Value;
+            }
+            else
+            {
+                horas = turno?.CargaHoraria ?? 7.33;
+            }
             corHex = "#3B82F6"; // Azul (Trabalho)
             tipoClass = "cell-trabalho";
         }

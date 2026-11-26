@@ -297,6 +297,63 @@ public class RepositoryCrudTests : IDisposable
     }
 
     [Fact]
+    public async Task TurnoRepository_ShouldPerformCrud_WithSabadoFields()
+    {
+        var repo = new TurnoRepository(_connectionFactory);
+
+        var turno = new Turno
+        {
+            Nome = "Integral Comercial",
+            TipoDia = "Semana",
+            Entrada = "08:00",
+            Saida = "17:00",
+            IntervaloMinutos = 60,
+            CargaHoraria = 8.0,
+            PossuiHorarioSabado = true,
+            EntradaSabado = "08:00",
+            SaidaSabado = "12:00",
+            IntervaloSabadoMinutos = 0,
+            CargaHorariaSabado = 4.0
+        };
+
+        // 1. Add
+        var id = await repo.AddAsync(turno);
+        Assert.True(id > 0);
+
+        // 2. GetById
+        var fetched = await repo.GetByIdAsync(id);
+        Assert.NotNull(fetched);
+        Assert.Equal("Integral Comercial", fetched.Nome);
+        Assert.Equal(8.0, fetched.CargaHoraria);
+        Assert.True(fetched.PossuiHorarioSabado);
+        Assert.Equal("08:00", fetched.EntradaSabado);
+        Assert.Equal("12:00", fetched.SaidaSabado);
+        Assert.Equal(4.0, fetched.CargaHorariaSabado);
+
+        // 3. Update
+        fetched.Nome = "Integral Comercial Reduzido";
+        fetched.Entrada = "09:00";
+        fetched.RecalcularCargaHoraria();
+        var updated = await repo.UpdateAsync(fetched);
+        Assert.True(updated);
+
+        var fetchedAfterUpdate = await repo.GetByIdAsync(id);
+        Assert.NotNull(fetchedAfterUpdate);
+        Assert.Equal("Integral Comercial Reduzido", fetchedAfterUpdate.Nome);
+        Assert.Equal("09:00", fetchedAfterUpdate.Entrada);
+        Assert.Equal(7.0, fetchedAfterUpdate.CargaHoraria);
+        Assert.True(fetchedAfterUpdate.PossuiHorarioSabado);
+
+        // 4. GetAll
+        var all = await repo.GetAllAsync();
+        Assert.Contains(all, t => t.Id == id && t.PossuiHorarioSabado);
+
+        // 5. Delete
+        var deleted = await repo.DeleteAsync(id);
+        Assert.True(deleted);
+    }
+
+    [Fact]
     public async Task EscalaRepository_ShouldCreateEscalaMes_AndManageDiasAndFreelancerAllocation()
     {
         var setorRepo = new SetorRepository(_connectionFactory);

@@ -266,14 +266,14 @@ public class TurnoRepository : ITurnoRepository
     public async Task<IEnumerable<Turno>> GetAllAsync()
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria FROM Turno ORDER BY Nome;";
+        const string sql = "SELECT Id, Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria, PossuiHorarioSabado, EntradaSabado, SaidaSabado, IntervaloSabadoMinutos, CargaHorariaSabado FROM Turno ORDER BY Nome;";
         return await connection.QueryAsync<Turno>(sql);
     }
 
     public async Task<Turno?> GetByIdAsync(int id)
     {
         using var connection = _connectionFactory.CreateConnection();
-        const string sql = "SELECT Id, Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria FROM Turno WHERE Id = @Id;";
+        const string sql = "SELECT Id, Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria, PossuiHorarioSabado, EntradaSabado, SaidaSabado, IntervaloSabadoMinutos, CargaHorariaSabado FROM Turno WHERE Id = @Id;";
         return await connection.QueryFirstOrDefaultAsync<Turno>(sql, new { Id = id });
     }
 
@@ -281,8 +281,8 @@ public class TurnoRepository : ITurnoRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = """
-            INSERT INTO Turno (Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria)
-            VALUES (@Nome, @TipoDia, @Entrada, @Saida, @IntervaloMinutos, @CargaHoraria);
+            INSERT INTO Turno (Nome, TipoDia, Entrada, Saida, IntervaloMinutos, CargaHoraria, PossuiHorarioSabado, EntradaSabado, SaidaSabado, IntervaloSabadoMinutos, CargaHorariaSabado)
+            VALUES (@Nome, @TipoDia, @Entrada, @Saida, @IntervaloMinutos, @CargaHoraria, @PossuiHorarioSabado, @EntradaSabado, @SaidaSabado, @IntervaloSabadoMinutos, @CargaHorariaSabado);
             SELECT last_insert_rowid();
             """;
         var id = await connection.ExecuteScalarAsync<int>(sql, turno);
@@ -296,7 +296,10 @@ public class TurnoRepository : ITurnoRepository
         const string sql = """
             UPDATE Turno
             SET Nome = @Nome, TipoDia = @TipoDia, Entrada = @Entrada, Saida = @Saida, 
-                IntervaloMinutos = @IntervaloMinutos, CargaHoraria = @CargaHoraria
+                IntervaloMinutos = @IntervaloMinutos, CargaHoraria = @CargaHoraria,
+                PossuiHorarioSabado = @PossuiHorarioSabado, EntradaSabado = @EntradaSabado,
+                SaidaSabado = @SaidaSabado, IntervaloSabadoMinutos = @IntervaloSabadoMinutos,
+                CargaHorariaSabado = @CargaHorariaSabado
             WHERE Id = @Id;
             """;
         var rows = await connection.ExecuteAsync(sql, turno);

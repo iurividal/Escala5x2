@@ -50,7 +50,12 @@ public static class DatabaseInitializer
                 Entrada TEXT NOT NULL,
                 Saida TEXT NOT NULL,
                 IntervaloMinutos INTEGER NOT NULL DEFAULT 60,
-                CargaHoraria REAL NOT NULL
+                CargaHoraria REAL NOT NULL,
+                PossuiHorarioSabado INTEGER NOT NULL DEFAULT 0,
+                EntradaSabado TEXT,
+                SaidaSabado TEXT,
+                IntervaloSabadoMinutos INTEGER DEFAULT 0,
+                CargaHorariaSabado REAL DEFAULT 0.0
             );
 
             CREATE TABLE IF NOT EXISTS Colaborador (
@@ -150,6 +155,19 @@ public static class DatabaseInitializer
             connection.Execute("ALTER TABLE Colaborador ADD COLUMN DiaFolgaFixo1 INTEGER;");
         if (!colunasColab.Contains("DiaFolgaFixo2"))
             connection.Execute("ALTER TABLE Colaborador ADD COLUMN DiaFolgaFixo2 INTEGER;");
+
+        // Migrações incrementais para Turno (horário diferenciado no Sábado)
+        var colunasTurno = connection.Query<string>("SELECT name FROM pragma_table_info('Turno');").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!colunasTurno.Contains("PossuiHorarioSabado"))
+            connection.Execute("ALTER TABLE Turno ADD COLUMN PossuiHorarioSabado INTEGER NOT NULL DEFAULT 0;");
+        if (!colunasTurno.Contains("EntradaSabado"))
+            connection.Execute("ALTER TABLE Turno ADD COLUMN EntradaSabado TEXT;");
+        if (!colunasTurno.Contains("SaidaSabado"))
+            connection.Execute("ALTER TABLE Turno ADD COLUMN SaidaSabado TEXT;");
+        if (!colunasTurno.Contains("IntervaloSabadoMinutos"))
+            connection.Execute("ALTER TABLE Turno ADD COLUMN IntervaloSabadoMinutos INTEGER DEFAULT 0;");
+        if (!colunasTurno.Contains("CargaHorariaSabado"))
+            connection.Execute("ALTER TABLE Turno ADD COLUMN CargaHorariaSabado REAL DEFAULT 0.0;");
 
         var horarioCount = connection.ExecuteScalar<int>("SELECT COUNT(*) FROM HorarioFuncionamento;");
         if (horarioCount == 0)

@@ -317,6 +317,12 @@
         turnoIntervaloMinutos: document.getElementById('turnoIntervaloMinutos'),
         turnoFim: document.getElementById('turnoFim'),
         turnoCarga: document.getElementById('turnoCarga'),
+        turnoPossuiSabado: document.getElementById('turnoPossuiSabado'),
+        containerTurnoSabado: document.getElementById('containerTurnoSabado'),
+        turnoEntradaSabado: document.getElementById('turnoEntradaSabado'),
+        turnoIntervaloSabadoMinutos: document.getElementById('turnoIntervaloSabadoMinutos'),
+        turnoSaidaSabado: document.getElementById('turnoSaidaSabado'),
+        turnoCargaSabado: document.getElementById('turnoCargaSabado'),
         btnSalvarTurno: document.getElementById('btnSalvarTurno'),
         btnCancelarTurno: document.getElementById('btnCancelarTurno'),
         tbodyTurnos: document.getElementById('tbodyTurnos'),
@@ -749,6 +755,24 @@
                 el.turnoCarga.value = cargaHoras.toFixed(2);
             }
         }
+
+        // Cálculo Sábado
+        if (el.turnoPossuiSabado?.checked && el.turnoEntradaSabado && el.turnoSaidaSabado && el.turnoCargaSabado) {
+            const entSab = el.turnoEntradaSabado.value;
+            const saiSab = el.turnoSaidaSabado.value;
+            const intSab = parseInt(el.turnoIntervaloSabadoMinutos?.value, 10) || 0;
+            if (entSab && saiSab) {
+                const [sh1, sm1] = entSab.split(':').map(Number);
+                const [sh2, sm2] = saiSab.split(':').map(Number);
+                if (!isNaN(sh1) && !isNaN(sm1) && !isNaN(sh2) && !isNaN(sm2)) {
+                    let totalMinSab = (sh2 * 60 + sm2) - (sh1 * 60 + sm1);
+                    if (totalMinSab < 0) totalMinSab += 24 * 60;
+                    const liquidoMinSab = Math.max(0, totalMinSab - intSab);
+                    const cargaSab = Math.round((liquidoMinSab / 60) * 100) / 100;
+                    el.turnoCargaSabado.value = cargaSab.toFixed(2);
+                }
+            }
+        }
     }
 
     function renderTurnosTable() {
@@ -760,6 +784,11 @@
             const intervalo = t.intervaloMinutos ? `${t.intervaloMinutos} min` : 'Sem intervalo';
             const carga = (t.cargaHoraria || 0).toFixed(2);
 
+            let sabadoInfo = '<span class="text-muted">Padrão da semana</span>';
+            if (t.possuiHorarioSabado && t.entradaSabado && t.saidaSabado) {
+                sabadoInfo = `<span style="color: #60a5fa; font-weight: 600;">${t.entradaSabado} - ${t.saidaSabado} (${(t.cargaHorariaSabado || 0).toFixed(1)}h)</span>`;
+            }
+
             tr.innerHTML = `
                 <td>${t.id}</td>
                 <td><strong>${t.nome}</strong></td>
@@ -767,6 +796,7 @@
                 <td><span class="font-mono">${saida}</span></td>
                 <td>${intervalo}</td>
                 <td><span class="font-mono" style="color: #10b981; font-weight: 700;">${carga}h</span></td>
+                <td>${sabadoInfo}</td>
                 <td style="text-align: right;">
                     <button class="btn btn-secondary btn-sm" onclick="window.editarTurno(${t.id})">Editar</button>
                     <button class="btn btn-outline-danger btn-sm" onclick="window.excluirTurno(${t.id})">Excluir</button>
@@ -780,7 +810,8 @@
         const opts = state.turnos.map(t => {
             const entrada = t.entrada || t.horarioInicio || '';
             const saida = t.saida || t.horarioFim || '';
-            const horarioInfo = entrada && saida ? ` (${entrada} - ${saida})` : '';
+            const sabadoTxt = t.possuiHorarioSabado && t.entradaSabado && t.saidaSabado ? ` | Sáb: ${t.entradaSabado}-${t.saidaSabado}` : '';
+            const horarioInfo = entrada && saida ? ` (${entrada} - ${saida}${sabadoTxt})` : '';
             return `<option value="${t.id}">${t.nome}${horarioInfo} - ${(t.cargaHoraria || 0).toFixed(1)}h</option>`;
         }).join('');
         el.colabTurnoId.innerHTML = '<option value="">Sem turno padrão</option>' + opts;
@@ -794,7 +825,19 @@
         el.turnoNome.value = t.nome;
         el.turnoInicio.value = t.entrada || t.horarioInicio || '08:00';
         el.turnoFim.value = t.saida || t.horarioFim || '17:00';
-        if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = t.intervaloMinutos || 60;
+        if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = t.intervaloMinutos != null ? t.intervaloMinutos : 60;
+        
+        if (el.turnoPossuiSabado) {
+            el.turnoPossuiSabado.checked = !!t.possuiHorarioSabado;
+            if (el.containerTurnoSabado) {
+                el.containerTurnoSabado.style.display = t.possuiHorarioSabado ? 'grid' : 'none';
+            }
+            if (el.turnoEntradaSabado) el.turnoEntradaSabado.value = t.entradaSabado || '08:00';
+            if (el.turnoSaidaSabado) el.turnoSaidaSabado.value = t.saidaSabado || '12:00';
+            if (el.turnoIntervaloSabadoMinutos) el.turnoIntervaloSabadoMinutos.value = t.intervaloSabadoMinutos != null ? t.intervaloSabadoMinutos : 0;
+            if (el.turnoCargaSabado) el.turnoCargaSabado.value = (t.cargaHorariaSabado != null ? t.cargaHorariaSabado : 4.0).toFixed(2);
+        }
+
         calcularCargaHorariaTurno();
         el.btnSalvarTurno.textContent = 'Atualizar Turno';
         el.btnCancelarTurno.style.display = 'inline-flex';
@@ -838,8 +881,8 @@
             const turno = state.turnos.find(t => t.id === c.turnoPadraoId);
 
             let folgaFixaTxt = '<span class="text-muted">Rotativa 5x2</span>';
-            const f1 = c.diaFolgaFixo1 != null ? DOW_LABELS[c.diaFolgaFixo1] : null;
-            const f2 = c.diaFolgaFixo2 != null ? DOW_LABELS[c.diaFolgaFixo2] : null;
+            const f1 = (c.diaFolgaFixo1 !== null && c.diaFolgaFixo1 !== undefined) ? DOW_LABELS[c.diaFolgaFixo1] : null;
+            const f2 = (c.diaFolgaFixo2 !== null && c.diaFolgaFixo2 !== undefined) ? DOW_LABELS[c.diaFolgaFixo2] : null;
             if (f1 && f2) {
                 folgaFixaTxt = `<span style="color: #60a5fa; font-weight: 600;">${f1} + ${f2}</span>`;
             } else if (f1) {
@@ -878,8 +921,8 @@
         el.colabMatricula.value = c.matricula || '';
         el.colabSetorId.value = c.setorId;
         el.colabTurnoId.value = c.turnoPadraoId || '';
-        el.colabDiaFixo1.value = c.diaFolgaFixo1 != null ? c.diaFolgaFixo1 : '';
-        el.colabDiaFixo2.value = c.diaFolgaFixo2 != null ? c.diaFolgaFixo2 : '';
+        el.colabDiaFixo1.value = c.diaFolgaFixo1 !== null && c.diaFolgaFixo1 !== undefined ? c.diaFolgaFixo1 : '';
+        el.colabDiaFixo2.value = c.diaFolgaFixo2 !== null && c.diaFolgaFixo2 !== undefined ? c.diaFolgaFixo2 : '';
         el.colabAtivo.checked = c.ativo;
         el.btnSalvarColab.textContent = 'Atualizar Colaborador';
         el.btnCancelarColab.style.display = 'inline-flex';
@@ -1910,6 +1953,18 @@
         if (el.turnoAlmocoFim) el.turnoAlmocoFim.addEventListener('input', calcularCargaHorariaTurno);
         if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.addEventListener('input', calcularCargaHorariaTurno);
 
+        if (el.turnoPossuiSabado) {
+            el.turnoPossuiSabado.addEventListener('change', () => {
+                if (el.containerTurnoSabado) {
+                    el.containerTurnoSabado.style.display = el.turnoPossuiSabado.checked ? 'grid' : 'none';
+                }
+                calcularCargaHorariaTurno();
+            });
+        }
+        if (el.turnoEntradaSabado) el.turnoEntradaSabado.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoSaidaSabado) el.turnoSaidaSabado.addEventListener('input', calcularCargaHorariaTurno);
+        if (el.turnoIntervaloSabadoMinutos) el.turnoIntervaloSabadoMinutos.addEventListener('input', calcularCargaHorariaTurno);
+
         el.formTurno.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = parseInt(el.turnoId.value, 10) || 0;
@@ -1920,6 +1975,12 @@
             calcularCargaHorariaTurno();
             const carga = parseFloat(el.turnoCarga.value) || 8.0;
 
+            const possuiSabado = el.turnoPossuiSabado?.checked || false;
+            const entradaSab = possuiSabado && el.turnoEntradaSabado ? el.turnoEntradaSabado.value.trim() : null;
+            const saidaSab = possuiSabado && el.turnoSaidaSabado ? el.turnoSaidaSabado.value.trim() : null;
+            const intervaloSab = possuiSabado && el.turnoIntervaloSabadoMinutos ? parseInt(el.turnoIntervaloSabadoMinutos.value, 10) || 0 : 0;
+            const cargaSab = possuiSabado && el.turnoCargaSabado ? parseFloat(el.turnoCargaSabado.value) || 0.0 : 0.0;
+
             try {
                 await apiRequest('/api/turnos', 'POST', {
                     id,
@@ -1929,7 +1990,12 @@
                     horarioInicio: inicio,
                     horarioFim: fim,
                     intervaloMinutos: intervalo,
-                    cargaHoraria: carga
+                    cargaHoraria: carga,
+                    possuiHorarioSabado: possuiSabado,
+                    entradaSabado: entradaSab,
+                    saidaSabado: saidaSab,
+                    intervaloSabadoMinutos: intervaloSab,
+                    cargaHorariaSabado: cargaSab
                 });
                 showToast('Turno salvo com sucesso!', 'success');
                 resetTurnoForm();
@@ -1949,8 +2015,8 @@
             const matricula = el.colabMatricula.value.trim();
             const setorId = parseInt(el.colabSetorId.value, 10);
             const turnoPadraoId = parseInt(el.colabTurnoId.value, 10) || null;
-            const diaFolgaFixo1 = el.colabDiaFixo1.value ? parseInt(el.colabDiaFixo1.value, 10) : null;
-            const diaFolgaFixo2 = el.colabDiaFixo2.value ? parseInt(el.colabDiaFixo2.value, 10) : null;
+            const diaFolgaFixo1 = el.colabDiaFixo1.value !== '' ? parseInt(el.colabDiaFixo1.value, 10) : null;
+            const diaFolgaFixo2 = el.colabDiaFixo2.value !== '' ? parseInt(el.colabDiaFixo2.value, 10) : null;
             const ativo = el.colabAtivo.checked;
 
             if (!setorId) {
@@ -2093,13 +2159,21 @@
 
     function resetTurnoForm() {
         el.turnoId.value = '0';
-        el.turnoNome.value = '';
-        el.turnoInicio.value = '08:00';
+        el.formTurno.reset();
+        if (el.turnoInicio) el.turnoInicio.value = '08:00';
         if (el.turnoAlmocoInicio) el.turnoAlmocoInicio.value = '12:00';
         if (el.turnoAlmocoFim) el.turnoAlmocoFim.value = '13:00';
         if (el.turnoIntervaloMinutos) el.turnoIntervaloMinutos.value = '60';
-        el.turnoFim.value = '17:00';
-        calcularCargaHorariaTurno();
+        if (el.turnoFim) el.turnoFim.value = '17:00';
+        if (el.turnoCarga) el.turnoCarga.value = '8.00';
+        if (el.turnoPossuiSabado) {
+            el.turnoPossuiSabado.checked = false;
+            if (el.containerTurnoSabado) el.containerTurnoSabado.style.display = 'none';
+            if (el.turnoEntradaSabado) el.turnoEntradaSabado.value = '08:00';
+            if (el.turnoSaidaSabado) el.turnoSaidaSabado.value = '12:00';
+            if (el.turnoIntervaloSabadoMinutos) el.turnoIntervaloSabadoMinutos.value = '0';
+            if (el.turnoCargaSabado) el.turnoCargaSabado.value = '4.00';
+        }
         el.btnSalvarTurno.textContent = 'Salvar Turno';
         el.btnCancelarTurno.style.display = 'none';
     }

@@ -137,17 +137,33 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 }
             }
 
-            // Passo C: Rotação equitativa de Domingos (Pelo menos 1 domingo de folga no mês)
+            // Passo B2: Atribuir previamente domingos fixos para colaboradores com folga fixa no domingo (0)
             var sundays = allDates.Where(d => d.DayOfWeek == DayOfWeek.Sunday).ToList();
-            if (sundays.Any())
+            foreach (var c in colabsSetor)
+            {
+                if (c.DiaFolgaFixo1 == 0 || c.DiaFolgaFixo2 == 0)
+                {
+                    foreach (var sun in sundays)
+                    {
+                        if (folgasColab[c.Id].Add(sun))
+                        {
+                            folgasPorDia[sun]++;
+                        }
+                    }
+                }
+            }
+
+            // Passo C: Rotação equitativa de Domingos (Pelo menos 1 domingo de folga no mês para quem não tem domingo fixo)
+            var colabsSemDomingoFixo = colabsSetor.Where(c => c.DiaFolgaFixo1 != 0 && c.DiaFolgaFixo2 != 0).ToList();
+            if (sundays.Any() && colabsSemDomingoFixo.Any())
             {
                 int k = sundays.Count;
-                int m = colabsSetor.Count;
+                int m = colabsSemDomingoFixo.Count;
 
                 for (int i = 0; i < m; i++)
                 {
                     var sunday = sundays[i % k];
-                    if (folgasColab[colabsSetor[i].Id].Add(sunday))
+                    if (folgasColab[colabsSemDomingoFixo[i].Id].Add(sunday))
                     {
                         folgasPorDia[sunday]++;
                     }
@@ -159,7 +175,7 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                     for (int j = m; j < k; j++)
                     {
                         var extraSunday = sundays[j];
-                        var colabToAssign = colabsSetor[j % m];
+                        var colabToAssign = colabsSemDomingoFixo[j % m];
                         if (folgasColab[colabToAssign.Id].Add(extraSunday))
                         {
                             folgasPorDia[extraSunday]++;
@@ -416,13 +432,13 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
                 {
                     escalaDia.Tipo = "FeriadoTrabalhado";
                     escalaDia.TurnoId = colab.TurnoPadraoId;
-                    escalaDia.TurnoNome = colab.TurnoPadraoNome ?? (colab.TurnoPadraoId.HasValue && turnosMap.TryGetValue(colab.TurnoPadraoId.Value, out var t) ? t.Nome : null);
+                    escalaDia.TurnoNome = ObterNomeTurnoComSabado(colab, dt, turnosMap);
                 }
                 else
                 {
                     escalaDia.Tipo = "Trabalho";
                     escalaDia.TurnoId = colab.TurnoPadraoId;
-                    escalaDia.TurnoNome = colab.TurnoPadraoNome ?? (colab.TurnoPadraoId.HasValue && turnosMap.TryGetValue(colab.TurnoPadraoId.Value, out var t) ? t.Nome : null);
+                    escalaDia.TurnoNome = ObterNomeTurnoComSabado(colab, dt, turnosMap);
                 }
 
                 if (!escalaDia.TurnoId.HasValue && request.Turnos.Any() && escalaDia.Tipo != "Folga")
@@ -441,6 +457,19 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
             Dias = dias,
             Alertas = alertas
         };
+    }
+
+    private static string? ObterNomeTurnoComSabado(Colaborador colab, DateTime date, Dictionary<int, Turno> turnosMap)
+    {
+        if (colab.TurnoPadraoId.HasValue && turnosMap.TryGetValue(colab.TurnoPadraoId.Value, out var t))
+        {
+            if (date.DayOfWeek == DayOfWeek.Saturday && t.PossuiHorarioSabado && !string.IsNullOrWhiteSpace(t.EntradaSabado) && !string.IsNullOrWhiteSpace(t.SaidaSabado))
+            {
+                return $"{t.Nome} (Sáb: {t.EntradaSabado}-{t.SaidaSabado})";
+            }
+            return t.Nome;
+        }
+        return colab.TurnoPadraoNome;
     }
 
     private static List<CalendarWeek> PartitionMonthIntoWeeks(List<DateTime> allDates)

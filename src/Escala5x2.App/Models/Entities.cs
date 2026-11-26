@@ -47,6 +47,12 @@ public class Turno
     public int IntervaloMinutos { get; set; } = 60;
     public double CargaHoraria { get; set; }
 
+    public bool PossuiHorarioSabado { get; set; } = false;
+    public string? EntradaSabado { get; set; }
+    public string? SaidaSabado { get; set; }
+    public int? IntervaloSabadoMinutos { get; set; } = 0;
+    public double? CargaHorariaSabado { get; set; } = 0.0;
+
     public string HorarioInicio
     {
         get => Entrada;
@@ -67,6 +73,15 @@ public class Turno
             if (diff.TotalHours > 0)
             {
                 CargaHoraria = Math.Round(diff.TotalHours, 2);
+            }
+        }
+
+        if (PossuiHorarioSabado && TimeSpan.TryParse(EntradaSabado, out var ts1) && TimeSpan.TryParse(SaidaSabado, out var ts2))
+        {
+            var diffSabado = (ts2 >= ts1 ? ts2 - ts1 : (ts2 + TimeSpan.FromHours(24)) - ts1) - TimeSpan.FromMinutes(IntervaloSabadoMinutos ?? 0);
+            if (diffSabado.TotalHours > 0)
+            {
+                CargaHorariaSabado = Math.Round(diffSabado.TotalHours, 2);
             }
         }
     }
