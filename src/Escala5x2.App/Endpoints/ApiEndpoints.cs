@@ -321,6 +321,7 @@ public static class ApiEndpoints
 
             var diasDto = diasSalvos.Select(d => ToEscalaDiaDto(d, colabsMap, turnosMap, setoresMap)).ToList();
             var setoresGrouped = GroupBySetor(diasDto, setoresMap, colabsMap);
+            var diasFechados = CalendarioFuncionamento.GetDiasFechados(request.Ano, request.Mes, feriados, horarios);
 
             return Results.Ok(new
             {
@@ -329,7 +330,8 @@ public static class ApiEndpoints
                 escalaMes,
                 dias = diasDto,
                 setores = setoresGrouped,
-                alertas = engineResult.Alertas
+                alertas = engineResult.Alertas,
+                diasFechados
             });
         });
 
@@ -342,6 +344,7 @@ public static class ApiEndpoints
             ISetorRepository setorRepo,
             ITurnoRepository turnoRepo,
             IFeriadoRepository feriadoRepo,
+            IHorarioFuncionamentoRepository horarioRepo,
             IEscalaFreelancerRepository escalaFreeRepo) =>
         {
             var escalaMes = await escalaRepo.GetEscalaMesAsync(ano, mes);
@@ -355,11 +358,13 @@ public static class ApiEndpoints
             var turnos = (await turnoRepo.GetAllAsync()).ToDictionary(t => t.Id, t => t);
             var setores = (await setorRepo.GetAllAsync()).ToDictionary(s => s.Id, s => s);
             var feriados = (await feriadoRepo.GetByAnoMesAsync(ano, mes)).ToList();
+            var horarios = (await horarioRepo.GetAllAsync()).ToList();
             var reforcos = (await escalaFreeRepo.GetByEscalaMesIdAsync(escalaMes.Id)).ToList();
 
             var diasDto = dias.Select(d => ToEscalaDiaDto(d, colabsMap: colabs, turnosMap: turnos, setoresMap: setores)).ToList();
             var setoresGrouped = GroupBySetor(diasDto, setores, colabs);
-            var alertas = CalculateAlertas(diasDto, setores, feriados);
+            var alertas = CalculateAlertas(diasDto, setores, feriados, horarios);
+            var diasFechados = CalendarioFuncionamento.GetDiasFechados(ano, mes, feriados, horarios);
 
             return Results.Ok(new
             {
@@ -368,7 +373,8 @@ public static class ApiEndpoints
                 dias = diasDto,
                 setores = setoresGrouped,
                 reforcos,
-                alertas
+                alertas,
+                diasFechados
             });
         });
 
@@ -782,16 +788,22 @@ public static class ApiEndpoints
     private static List<AlertaDesfalque> CalculateAlertas(
         List<EscalaDiaDto> diasDto,
         Dictionary<int, Setor> setores,
-        List<Feriado> feriados)
+        List<Feriado> feriados,
+        List<HorarioFuncionamento> horarios)
     {
         var alertas = new List<AlertaDesfalque>();
-        var feriadosFechados = feriados.Where(f => !f.AbreEstabelecimento).Select(f => f.Data).ToHashSet();
+        var feriadosMap = feriados.ToDictionary(f => f.Data, f => f);
+        var horariosMap = CalendarioFuncionamento.BuildHorariosMap(horarios);
         var daysGrouped = diasDto.GroupBy(d => d.Data);
 
         foreach (var dayGroup in daysGrouped)
         {
             var dateStr = dayGroup.Key;
-            if (feriadosFechados.Contains(dateStr)) continue;
+            if (!DateTime.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dataDoDia))
+            {
+                continue;
+            }
+            if (!CalendarioFuncionamento.EhDiaAberto(dataDoDia, feriadosMap, horariosMap)) continue;
 
             var sectorGroups = dayGroup.GroupBy(d => d.SetorId);
             foreach (var sg in sectorGroups)

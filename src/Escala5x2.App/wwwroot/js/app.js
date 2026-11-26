@@ -1155,6 +1155,8 @@
             return;
         }
 
+        const diasFechadosSet = new Set(scaleData.diasFechados || []);
+
         const diasNoMes = new Date(state.ano, state.mes, 0).getDate();
         const diasMesArray = [];
         for (let d = 1; d <= diasNoMes; d++) {
@@ -1418,19 +1420,22 @@
 
                 reforcosCount = (scaleData.reforcos || []).filter(r => r.setorId === setor.setorId && r.data === d.dataStr).length;
 
+                const diaFechado = diasFechadosSet.has(d.dataStr);
                 const atingiuLimite = folgasCount >= setor.maxFolgasSimultaneas;
                 const temAfastamentoSemFree = (afastamentosCount > freelancersCount);
-                const isExceeded = (folgasCount > setor.maxFolgasSimultaneas) || (atingiuLimite && temAfastamentoSemFree);
-                const badgeClass = isExceeded ? 'summary-alert' : 'summary-normal';
+                const isExceeded = !diaFechado && ((folgasCount > setor.maxFolgasSimultaneas) || (atingiuLimite && temAfastamentoSemFree));
+                const badgeClass = diaFechado ? 'summary-fechado' : (isExceeded ? 'summary-alert' : 'summary-normal');
                 const separatorClass = d.isEndOfWeek ? 'week-separator-border' : '';
 
-                let tooltip = `Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})`;
-                let displayVal = `${folgasCount}/${setor.maxFolgasSimultaneas}`;
-                if (afastamentosCount > 0) {
+                let tooltip = diaFechado
+                    ? `Estabelecimento fechado neste dia — teto de folgas não se aplica (${folgasCount} folga(s))`
+                    : `Folgas no dia: ${folgasCount} (Teto: ${setor.maxFolgasSimultaneas})`;
+                let displayVal = diaFechado ? 'Fechado' : `${folgasCount}/${setor.maxFolgasSimultaneas}`;
+                if (!diaFechado && afastamentosCount > 0) {
                     tooltip += ` | Afastamentos: ${afastamentosCount} (Cobertura: ${freelancersCount})`;
                     displayVal += ` +${afastamentosCount}Af`;
                 }
-                if (reforcosCount > 0) {
+                if (!diaFechado && reforcosCount > 0) {
                     tooltip += ` | Reforço Operacional: ${reforcosCount}`;
                     displayVal += ` +${reforcosCount}Fr`;
                 }

@@ -31,31 +31,9 @@ public class ScaleGenerationEngine : IScaleGenerationEngine
 
         var feriadosMap = request.Feriados.ToDictionary(f => f.Data, f => f);
         var turnosMap = request.Turnos.ToDictionary(t => t.Id, t => t);
-        // GroupBy em vez de ToDictionary: não há garantia de unicidade de TipoDia no cadastro,
-        // então em caso de duplicidade prevalece o registro mais recente (maior Id).
-        var horariosMap = request.Horarios
-            .GroupBy(h => h.TipoDia, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(h => h.Id).First(), StringComparer.OrdinalIgnoreCase);
+        var horariosMap = CalendarioFuncionamento.BuildHorariosMap(request.Horarios);
 
-        // Um feriado cadastrado sempre tem precedência sobre o padrão semanal (permite tanto
-        // fechar um dia normalmente aberto quanto abrir excepcionalmente um dia normalmente fechado).
-        // Na ausência de feriado, o padrão semanal de Horário de Funcionamento decide.
-        bool EhDiaAberto(DateTime dt, string dateStr)
-        {
-            if (feriadosMap.TryGetValue(dateStr, out var feriadoDoDia))
-            {
-                return feriadoDoDia.AbreEstabelecimento;
-            }
-
-            var categoria = dt.DayOfWeek switch
-            {
-                DayOfWeek.Sunday => "Domingo",
-                DayOfWeek.Saturday => "Sabado",
-                _ => "DiasUteis"
-            };
-
-            return !horariosMap.TryGetValue(categoria, out var horario) || horario.Abre;
-        }
+        bool EhDiaAberto(DateTime dt, string dateStr) => CalendarioFuncionamento.EhDiaAberto(dt, feriadosMap, horariosMap);
 
         // Identifica setores a processar
         var setoresDict = request.Setores.ToDictionary(s => s.Id, s => s);

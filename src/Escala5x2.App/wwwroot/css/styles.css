@@ -1205,6 +1205,12 @@ body {
     color: var(--text-secondary);
 }
 
+.summary-fechado {
+    color: var(--text-secondary);
+    opacity: 0.55;
+    font-style: italic;
+}
+
 .summary-alert {
     background-color: var(--color-danger-bg);
     color: #fca5a5;
