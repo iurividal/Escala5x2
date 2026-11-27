@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Escala5x2.App.Data;
 using Escala5x2.App.Models;
 using Escala5x2.App.Services;
@@ -174,6 +175,33 @@ public static class ApiEndpoints
         {
             var deleted = await repo.DeleteAsync(id);
             return Results.Ok(new { success = deleted });
+        });
+
+        api.MapGet("/colaboradores/modelo-csv", () =>
+        {
+            var conteudo = ColaboradorCsvImporter.GerarModeloCsv();
+            var bytes = new System.Text.UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(conteudo)).ToArray();
+            return Results.File(bytes, "text/csv", "modelo_importacao_colaboradores.csv");
+        });
+
+        api.MapPost("/colaboradores/importar-csv", async (ImportarCsvRequest request, IColaboradorRepository colabRepo, ISetorRepository setorRepo, ITurnoRepository turnoRepo) =>
+        {
+            var setores = (await setorRepo.GetAllAsync()).ToDictionary(s => s.Nome.Trim(), s => s, StringComparer.OrdinalIgnoreCase);
+            var turnos = (await turnoRepo.GetAllAsync()).ToDictionary(t => t.Nome.Trim(), t => t, StringComparer.OrdinalIgnoreCase);
+
+            var resultado = ColaboradorCsvImporter.Parse(request.CsvContent ?? string.Empty, setores, turnos);
+
+            foreach (var colaborador in resultado.Validos)
+            {
+                await colabRepo.AddAsync(colaborador);
+            }
+
+            return Results.Ok(new
+            {
+                totalLinhas = resultado.TotalLinhas,
+                importados = resultado.Validos.Count,
+                erros = resultado.Erros.Select(e => new { linha = e.Linha, mensagem = e.Mensagem })
+            });
         });
 
         // -------------------------------------------------------------
@@ -882,6 +910,11 @@ public class AjustarDiaRequest
     public string? DetalheAfastamento { get; set; }
     public string? DocumentoNome { get; set; }
     public string? DocumentoBase64 { get; set; }
+}
+
+public class ImportarCsvRequest
+{
+    public string? CsvContent { get; set; }
 }
 
 public class AlocarFreelancerRequest

@@ -95,7 +95,7 @@
 
                     <button id="btnGerarEscala" class="btn btn-primary" title="Executar algoritmo 5x2 para este mês">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                        Gerar Escala
+                        Gerar Escala Automático
                     </button>
 
                     <div class="print-control-group" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -193,7 +193,7 @@
         <!-- Scale Periodic Grid -->
         <div id="scaleGridContainer">
             <div style="text-align: center; padding: 3rem; color: var(--text-secondary); background: var(--bg-secondary); border-radius: 8px; border: 1px dashed var(--border-color);">
-                Nenhuma escala carregada para este período. Clique em <strong>"Gerar Escala"</strong> para calcular automaticamente.
+                Nenhuma escala carregada para este período. Clique em <strong>"Gerar Escala Automático"</strong> para calcular automaticamente.
             </div>
         </div>
 
@@ -240,7 +240,12 @@
         <div class="crud-container">
             <div class="crud-header">
                 <h2 class="crud-title">Colaboradores da Equipe</h2>
-                <button type="button" class="btn btn-primary btn-sm" id="btnNovoColaborador">+ Novo Colaborador</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="/api/colaboradores/modelo-csv" download class="btn btn-secondary btn-sm" id="btnModeloCsv" title="Baixar modelo de planilha CSV para importação">⬇ Modelo CSV</a>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnImportarCsv" title="Importar colaboradores a partir de um arquivo CSV">⬆ Importar CSV</button>
+                    <input type="file" id="inputImportarCsv" accept=".csv" style="display:none;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnNovoColaborador">+ Novo Colaborador</button>
+                </div>
             </div>
 
             <table class="data-table">

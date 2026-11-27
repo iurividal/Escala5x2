@@ -1099,6 +1099,13 @@
     }
 
     async function gerarEscala() {
+        const ok = await showModalConfirm(
+            'Gerar Escala Automático',
+            'Isso vai recalcular a escala do mês selecionado. Qualquer ajuste manual já feito nos dias desse mês (folgas, reforços, trocas) será substituído pelo resultado automático. Deseja continuar?',
+            { type: 'warning', confirmText: 'Sim, Gerar' }
+        );
+        if (!ok) return;
+
         const ano = parseInt(el.inputAno.value, 10);
         const mes = parseInt(el.selectMes.value, 10);
         state.ano = ano;
@@ -1120,7 +1127,7 @@
             el.btnGerarEscala.disabled = false;
             el.btnGerarEscala.innerHTML = `
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Gerar Escala
+                Gerar Escala Automático
             `;
         }
     }
@@ -2080,6 +2087,37 @@
             abrirModalForm('modalColaborador');
         });
         document.getElementById('btnCloseModalColaborador')?.addEventListener('click', () => fecharModalForm('modalColaborador', resetColabForm));
+
+        const inputImportarCsv = document.getElementById('inputImportarCsv');
+        document.getElementById('btnImportarCsv')?.addEventListener('click', () => inputImportarCsv.click());
+        inputImportarCsv?.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const csvContent = await file.text();
+                const resultado = await apiRequest('/api/colaboradores/importar-csv', 'POST', { csvContent });
+
+                const resumo = `${resultado.importados} de ${resultado.totalLinhas} colaborador(es) importado(s) com sucesso.`;
+
+                if (resultado.erros && resultado.erros.length > 0) {
+                    const detalheErros = resultado.erros.map(er => `Linha ${er.linha}: ${er.mensagem}`).join('\n');
+                    await showModalAlert(
+                        'Importação concluída com avisos',
+                        `${resumo}\n\n${resultado.erros.length} linha(s) com erro, não importada(s):\n${detalheErros}`,
+                        'warning'
+                    );
+                } else {
+                    showToast(resumo, 'success');
+                }
+
+                await loadColaboradores();
+            } catch (err) {
+                showToast('Erro ao importar CSV: ' + err.message, 'error');
+            } finally {
+                inputImportarCsv.value = '';
+            }
+        });
         document.getElementById('modalColaborador')?.addEventListener('click', (e) => {
             if (e.target.id === 'modalColaborador') fecharModalForm('modalColaborador', resetColabForm);
         });
